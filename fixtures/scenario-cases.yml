@@ -1,0 +1,1012 @@
+{
+  "device_behaviours": [
+    {
+      "id": "S04-B01",
+      "sensor_type": "fill_level %",
+      "actuator_type": "compactor",
+      "condition": "fill at least 85% and weight below safe limit",
+      "command": "compact",
+      "reported_state": "on",
+      "simulated_effect": "occupied volume falls from 90% to 65%",
+      "verification": "Inject S04-X01, send authorised network command and inspect report/effect for BIN-01."
+    },
+    {
+      "id": "S04-B02",
+      "sensor_type": "bin_temperature deg C",
+      "actuator_type": "warning alarm",
+      "condition": "temperature above 60 deg C",
+      "command": "activate alarm",
+      "reported_state": "on",
+      "simulated_effect": "hot-bin warning is visible",
+      "verification": "Inject S04-X02, send authorised network command and inspect report/effect for BIN-01."
+    },
+    {
+      "id": "S04-B03",
+      "sensor_type": "bin_weight kg",
+      "actuator_type": "bin lock",
+      "condition": "weight at least 100 kg",
+      "command": "lock deposits",
+      "reported_state": "locked",
+      "simulated_effect": "new deposit is refused",
+      "verification": "Inject S04-X03, send authorised network command and inspect report/effect for BIN-01."
+    },
+    {
+      "id": "S04-B04",
+      "sensor_type": "lid_status enum",
+      "actuator_type": "lid motor",
+      "condition": "lid open for 30 s",
+      "command": "close lid",
+      "reported_state": "closed",
+      "simulated_effect": "lid state becomes closed",
+      "verification": "Inject S04-X04, send authorised network command and inspect report/effect for BIN-01."
+    }
+  ],
+  "workflow_rules": [
+    {
+      "id": "S04-G01",
+      "description": "fill and compaction",
+      "inputs": [
+        "fill at least 85% and weight below 100 kg"
+      ],
+      "output": "compaction lowers occupied volume",
+      "verification": "Run S04-C05; inspect SQL/browser status and report."
+    },
+    {
+      "id": "S04-G02",
+      "description": "hot-bin alert",
+      "inputs": [
+        "temperature above 60 deg C"
+      ],
+      "output": "alarm on",
+      "verification": "Run S04-C06; inspect SQL/browser status and report."
+    },
+    {
+      "id": "S04-G03",
+      "description": "safe-weight lock",
+      "inputs": [
+        "weight at least 100 kg"
+      ],
+      "output": "deposits locked",
+      "verification": "Run S04-C07; inspect SQL/browser status and report."
+    },
+    {
+      "id": "S04-G04",
+      "description": "timed lid close",
+      "inputs": [
+        "lid open for at least 30 s"
+      ],
+      "output": "lid closed at 30 s, open at 29 s",
+      "verification": "Run S04-C08; inspect SQL/browser status and report."
+    },
+    {
+      "id": "S04-G05",
+      "description": "collection record and alert",
+      "inputs": [
+        "bin collected with record COL-01"
+      ],
+      "output": "record timestamp and reset fill; alert cleared",
+      "verification": "Run S04-C09; inspect SQL/browser status and report."
+    }
+  ],
+  "public_cases": [
+    {
+      "id": "S04-C01",
+      "requirement_ids": [
+        "S04-R01"
+      ],
+      "given": "Synthetic BIN-01 fill_level is 90 %, satisfying fill at least 85% and weight below safe limit.",
+      "when": "Inject S04-X01 and issue authorised compact command.",
+      "then": "compactor reports on; occupied volume falls from 90% to 65%; SQL and browser show 90 % with source event ID.",
+      "fixture_ids": [
+        "S04-X01"
+      ],
+      "check_ids": [
+        "F01",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S04-C02",
+      "requirement_ids": [
+        "S04-R02"
+      ],
+      "given": "Synthetic BIN-01 bin_temperature is 65 deg C, satisfying temperature above 60 deg C.",
+      "when": "Inject S04-X02 and issue authorised activate alarm command.",
+      "then": "warning alarm reports on; hot-bin warning is visible; SQL and browser show 65 deg C with source event ID.",
+      "fixture_ids": [
+        "S04-X02"
+      ],
+      "check_ids": [
+        "F02",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S04-C03",
+      "requirement_ids": [
+        "S04-R03"
+      ],
+      "given": "Synthetic BIN-01 bin_weight is 110 kg, satisfying weight at least 100 kg.",
+      "when": "Inject S04-X03 and issue authorised lock deposits command.",
+      "then": "bin lock reports locked; new deposit is refused; SQL and browser show 110 kg with source event ID.",
+      "fixture_ids": [
+        "S04-X03"
+      ],
+      "check_ids": [
+        "F03",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S04-C04",
+      "requirement_ids": [
+        "S04-R04"
+      ],
+      "given": "Synthetic BIN-01 lid_status is open enum, satisfying lid open for 30 s.",
+      "when": "Inject S04-X04 and issue authorised close lid command.",
+      "then": "lid motor reports closed; lid state becomes closed; SQL and browser show open enum with source event ID.",
+      "fixture_ids": [
+        "S04-X04"
+      ],
+      "check_ids": [
+        "F04",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S04-C05",
+      "requirement_ids": [
+        "S04-R05"
+      ],
+      "given": "fill at least 85% and weight below 100 kg",
+      "when": "Process fixed synthetic input and inspect SQL, browser and reported state.",
+      "then": "compaction lowers occupied volume; SQL and browser show the same source event ID and status.",
+      "fixture_ids": [
+        "S04-X05"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S04-C06",
+      "requirement_ids": [
+        "S04-R06"
+      ],
+      "given": "temperature above 60 deg C",
+      "when": "Process fixed synthetic input and inspect SQL, browser and reported state.",
+      "then": "alarm on; SQL and browser show the same source event ID and status.",
+      "fixture_ids": [
+        "S04-X06"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S04-C07",
+      "requirement_ids": [
+        "S04-R07"
+      ],
+      "given": "weight at least 100 kg",
+      "when": "Process fixed synthetic input and inspect SQL, browser and reported state.",
+      "then": "deposits locked; SQL and browser show the same source event ID and status.",
+      "fixture_ids": [
+        "S04-X07"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S04-C08",
+      "requirement_ids": [
+        "S04-R08"
+      ],
+      "given": "lid open for at least 30 s",
+      "when": "Process fixed synthetic input and inspect SQL, browser and reported state.",
+      "then": "lid closed at 30 s, open at 29 s; SQL and browser show the same source event ID and status.",
+      "fixture_ids": [
+        "S04-X08"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S04-C09",
+      "requirement_ids": [
+        "S04-R09"
+      ],
+      "given": "bin collected with record COL-01",
+      "when": "Process fixed synthetic input and inspect SQL, browser and reported state.",
+      "then": "record timestamp and reset fill; alert cleared; SQL and browser show the same source event ID and status.",
+      "fixture_ids": [
+        "S04-X09"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S04-C20",
+      "requirement_ids": [
+        "S04-R20"
+      ],
+      "given": "Scoped external broker and clean local SQL.",
+      "when": "Publish fixed event; inspect independent MQTT observation, raw row, SQL row and phone view.",
+      "then": "One raw and one SQL row with source event ID s04-trace-01 and processed 90 %; phone browser shows the same ID, value and unit.",
+      "fixture_ids": [
+        "S04-X20"
+      ],
+      "check_ids": [
+        "E14",
+        "E15",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21",
+        "E22",
+        "E23",
+        "F14"
+      ]
+    },
+    {
+      "id": "S04-C21",
+      "requirement_ids": [
+        "S04-R21"
+      ],
+      "given": "Required numeric value is missing.",
+      "when": "Inject malformed JSON value through simulator.",
+      "then": "Rejected; no raw row and no SQL row for event ID.",
+      "fixture_ids": [
+        "S04-X21"
+      ],
+      "check_ids": [
+        "F07",
+        "F08",
+        "F09"
+      ]
+    },
+    {
+      "id": "S04-C22",
+      "requirement_ids": [
+        "S04-R22"
+      ],
+      "given": "Authorised operator and synthetic device.",
+      "when": "Send network command and observe state topic and updated process value.",
+      "then": "Command accepted; compactor reports on and occupied volume falls from 90% to 65%.",
+      "fixture_ids": [
+        "S04-X22"
+      ],
+      "check_ids": [
+        "E24",
+        "F15",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S04-C23",
+      "requirement_ids": [
+        "S04-R23"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Publish same event ID twice",
+      "then": "Exactly one raw and one SQL record; duplicate recorded without duplicate effect.",
+      "fixture_ids": [
+        "S04-X23"
+      ],
+      "check_ids": [
+        "F19",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S04-C24",
+      "requirement_ids": [
+        "S04-R24"
+      ],
+      "given": "Clean run; failed and fresh event IDs absent from raw and SQL.",
+      "when": "Inject one SQL write failure for failed ID, restore writes, query failed ID, then publish fresh post-restore ID.",
+      "then": "Failed ID: raw present, SQL absent (missed unless explicit documented replay is run). Fresh ID: one raw and one SQL row. Evidence states whether failed ID was missed or recovered; no implicit retry claim.",
+      "fixture_ids": [
+        "S04-X24"
+      ],
+      "check_ids": [
+        "F20",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S04-C25",
+      "requirement_ids": [
+        "S04-R25"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Publish invalid numeric field",
+      "then": "Rejected with reason; neither raw nor SQL row created.",
+      "fixture_ids": [
+        "S04-X25"
+      ],
+      "check_ids": [
+        "F21",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S04-C26",
+      "requirement_ids": [
+        "S04-R26"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Stop SQL read or inject read failure",
+      "then": "API returns safe HTTP 503 without internal details; after restart, same event is readable.",
+      "fixture_ids": [
+        "S04-X26"
+      ],
+      "check_ids": [
+        "F22",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S04-C30",
+      "requirement_ids": [
+        "S04-R30"
+      ],
+      "given": "Fixed synthetic task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Correct answer: BIN-01 is selected for collection.",
+      "when": "Present the identical task to the same role; time manual baseline and implemented prototype from task presentation to correct answer with the same stopwatch procedure.",
+      "then": "Record two observed elapsed times in s and their prototype-minus-baseline difference in s; answer is correct in both runs. Before execution, elapsed times and difference are null; annual net/payback remain null without sourced frequency/cost data.",
+      "fixture_ids": [
+        "S04-X30",
+        "S04-X31"
+      ],
+      "check_ids": [
+        "Q13",
+        "Q14",
+        "Q15",
+        "Q16",
+        "Q17",
+        "Q18",
+        "Q19",
+        "Q20"
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "S04-X01",
+      "kind": "valid_telemetry",
+      "event_id": "s04-event-01",
+      "payload": {
+        "event_id": "s04-event-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "fill_level %",
+        "value": 90,
+        "unit": "%",
+        "command": "compact",
+        "sensor_field": "fill_level",
+        "weight_kg": 80
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 90,
+        "processed_unit": "%",
+        "reported_state": "on",
+        "simulated_effect": "occupied volume falls from 90% to 65%",
+        "effect_value": 65,
+        "effect_unit": "%"
+      }
+    },
+    {
+      "id": "S04-X02",
+      "kind": "valid_telemetry",
+      "event_id": "s04-event-02",
+      "payload": {
+        "event_id": "s04-event-02",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "bin_temperature deg C",
+        "value": 65,
+        "unit": "deg C",
+        "command": "activate alarm",
+        "sensor_field": "bin_temperature"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 65,
+        "processed_unit": "deg C",
+        "reported_state": "on",
+        "simulated_effect": "hot-bin warning is visible",
+        "effect_value": "on",
+        "effect_unit": "enum"
+      }
+    },
+    {
+      "id": "S04-X03",
+      "kind": "valid_telemetry",
+      "event_id": "s04-event-03",
+      "payload": {
+        "event_id": "s04-event-03",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "bin_weight kg",
+        "value": 110,
+        "unit": "kg",
+        "command": "lock deposits",
+        "sensor_field": "bin_weight"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 110,
+        "processed_unit": "kg",
+        "reported_state": "locked",
+        "simulated_effect": "new deposit is refused",
+        "effect_value": 0,
+        "effect_unit": "accepted deposits"
+      }
+    },
+    {
+      "id": "S04-X04",
+      "kind": "valid_telemetry",
+      "event_id": "s04-event-04",
+      "payload": {
+        "event_id": "s04-event-04",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "lid_status enum",
+        "value": "open",
+        "unit": "enum",
+        "command": "close lid",
+        "sensor_field": "lid_status"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "open",
+        "processed_unit": "enum",
+        "reported_state": "closed",
+        "simulated_effect": "lid state becomes closed",
+        "effect_value": "closed",
+        "effect_unit": "enum"
+      }
+    },
+    {
+      "id": "S04-X20",
+      "kind": "valid_telemetry",
+      "event_id": "s04-trace-01",
+      "payload": {
+        "event_id": "s04-trace-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:01:00Z",
+        "value": 90,
+        "unit": "%",
+        "sensor_field": "fill_level"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 90,
+        "processed_unit": "%"
+      }
+    },
+    {
+      "id": "S04-X21",
+      "kind": "invalid_telemetry",
+      "event_id": "s04-bad-01",
+      "payload": {
+        "event_id": "s04-bad-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:02:00Z",
+        "value": "bad",
+        "unit": "scenario-unit"
+      },
+      "expected": {
+        "status": "rejected",
+        "raw_present": false,
+        "sql_present": false
+      }
+    },
+    {
+      "id": "S04-X22",
+      "kind": "command",
+      "event_id": "s04-command-01",
+      "payload": {
+        "event_id": "s04-command-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "command": "compact",
+        "role": "operator"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": false,
+        "sql_present": false,
+        "reported_state": "on",
+        "simulated_effect": "occupied volume falls from 90% to 65%"
+      }
+    },
+    {
+      "id": "S04-X23",
+      "kind": "recovery",
+      "event_id": "s04-failure-01",
+      "payload": {
+        "event_id": "s04-failure-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:11:00Z",
+        "failure": "duplicate delivery",
+        "value": 90,
+        "unit": "%",
+        "sensor_field": "fill_level"
+      },
+      "expected": {
+        "status": "recovered",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 90,
+        "processed_unit": "%",
+        "http_status_during_outage": null
+      }
+    },
+    {
+      "id": "S04-X24",
+      "kind": "recovery",
+      "event_id": "s04-failure-02",
+      "payload": {
+        "event_id": "s04-failure-02",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:12:00Z",
+        "failure": "failed database write",
+        "value": 90,
+        "unit": "%",
+        "write_fault": "single_injected_sql_write_error",
+        "fresh_event_id": "s04-failure-02-fresh",
+        "fresh_timestamp": "2026-11-25T12:24:01Z",
+        "sensor_field": "fill_level",
+        "fresh_payload": {
+          "event_id": "s04-failure-02-fresh",
+          "run_id": "synthetic-run-01",
+          "device_id": "BIN-01",
+          "timestamp": "2026-11-25T12:24:01Z",
+          "sensor_field": "fill_level",
+          "value": 90,
+          "unit": "%"
+        }
+      },
+      "expected": {
+        "status": "missed_then_fresh_recovered",
+        "raw_present": true,
+        "sql_present": false,
+        "processed_value": 90,
+        "processed_unit": "%",
+        "http_status_during_outage": null,
+        "fresh_raw_present": true,
+        "fresh_sql_present": true,
+        "failed_event_result": "missed unless explicit documented replay",
+        "fresh_processed_value": 90,
+        "fresh_processed_unit": "%"
+      }
+    },
+    {
+      "id": "S04-X25",
+      "kind": "invalid_telemetry",
+      "event_id": "s04-failure-03",
+      "payload": {
+        "event_id": "s04-failure-03",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:13:00Z",
+        "failure": "invalid telemetry",
+        "value": "invalid",
+        "unit": "%",
+        "sensor_field": "fill_level"
+      },
+      "expected": {
+        "status": "rejected",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": "%",
+        "http_status_during_outage": null,
+        "rejection_field": "fill_level"
+      }
+    },
+    {
+      "id": "S04-X26",
+      "kind": "recovery",
+      "event_id": "s04-failure-04",
+      "payload": {
+        "event_id": "s04-failure-04",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:14:00Z",
+        "failure": "database read outage",
+        "value": 90,
+        "unit": "%",
+        "sensor_field": "fill_level"
+      },
+      "expected": {
+        "status": "recovered",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 90,
+        "processed_unit": "%",
+        "http_status_during_outage": 503
+      }
+    },
+    {
+      "id": "S04-X30",
+      "kind": "baseline",
+      "event_id": "s04-cost-30",
+      "payload": {
+        "event_id": "s04-cost-30",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "task": "staff seconds to select a full bin for collection",
+        "elapsed_s": null,
+        "timestamp": "2026-11-25T12:30:00Z",
+        "task_fixture": "BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg.",
+        "timer_method": "same stopwatch from presentation to correct answer",
+        "correct_answer": "BIN-01 is selected for collection.",
+        "run_mode": "baseline"
+      },
+      "expected": {
+        "status": "awaiting_observed_run",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": "s",
+        "correct_answer": "BIN-01 is selected for collection."
+      }
+    },
+    {
+      "id": "S04-X31",
+      "kind": "prototype",
+      "event_id": "s04-cost-31",
+      "payload": {
+        "event_id": "s04-cost-31",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "task": "staff seconds to select a full bin for collection",
+        "elapsed_s": null,
+        "timestamp": "2026-11-25T12:30:00Z",
+        "task_fixture": "BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg.",
+        "timer_method": "same stopwatch from presentation to correct answer",
+        "correct_answer": "BIN-01 is selected for collection.",
+        "run_mode": "prototype"
+      },
+      "expected": {
+        "status": "awaiting_observed_run",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": "s",
+        "correct_answer": "BIN-01 is selected for collection."
+      }
+    },
+    {
+      "id": "S04-X05",
+      "kind": "valid_telemetry",
+      "event_id": "s04-rule-05",
+      "payload": {
+        "event_id": "s04-rule-05",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:05:00Z",
+        "fill_pct": 90,
+        "weight_kg": 80
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "compaction lowers occupied volume",
+        "processed_unit": "status",
+        "reported_state": "compaction lowers occupied volume"
+      }
+    },
+    {
+      "id": "S04-X06",
+      "kind": "valid_telemetry",
+      "event_id": "s04-rule-06",
+      "payload": {
+        "event_id": "s04-rule-06",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:06:00Z",
+        "temperature_deg_c": 65
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "alarm on",
+        "processed_unit": "status",
+        "reported_state": "alarm on"
+      }
+    },
+    {
+      "id": "S04-X07",
+      "kind": "valid_telemetry",
+      "event_id": "s04-rule-07",
+      "payload": {
+        "event_id": "s04-rule-07",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:07:00Z",
+        "weight_kg": 110
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "deposits locked",
+        "processed_unit": "status",
+        "reported_state": "deposits locked"
+      }
+    },
+    {
+      "id": "S04-X08",
+      "kind": "valid_telemetry",
+      "event_id": "s04-rule-08",
+      "payload": {
+        "event_id": "s04-rule-08",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:08:00Z",
+        "lid_status": "open",
+        "open_duration_s": 30
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "lid closed at 30 s, open at 29 s",
+        "processed_unit": "status",
+        "reported_state": "lid closed at 30 s, open at 29 s"
+      }
+    },
+    {
+      "id": "S04-X09",
+      "kind": "valid_telemetry",
+      "event_id": "s04-rule-09",
+      "payload": {
+        "event_id": "s04-rule-09",
+        "run_id": "synthetic-run-01",
+        "device_id": "BIN-01",
+        "timestamp": "2026-11-25T12:09:00Z",
+        "collection_id": "COL-01",
+        "fill_pct_before": 90,
+        "fill_pct_after": 0
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "record timestamp and reset fill; alert cleared",
+        "processed_unit": "status",
+        "reported_state": "record timestamp and reset fill; alert cleared"
+      }
+    }
+  ],
+  "failure_cases": [
+    {
+      "id": "F-01",
+      "requirement_ids": [
+        "S04-R23"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Publish same event ID twice",
+      "expected": "Exactly one raw and one SQL record; duplicate recorded without duplicate effect.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S04-X23"
+      ]
+    },
+    {
+      "id": "F-02",
+      "requirement_ids": [
+        "S04-R24"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Inject one documented SQL write failure for the fixed failed event ID; retain raw acceptance and record the write error.",
+      "expected": "Failed event remains in raw and has no SQL row immediately. Restore writes; inspect that same failed ID and classify it as missed unless the documented explicit retry/replay is invoked. Publish a fresh post-restore event ID; it has one raw row and one SQL row. No automatic replay is assumed.",
+      "evidence": "Record independent MQTT observation, raw and SQL queries for both failed and fresh IDs, injected write error, restore action and any explicit replay command.",
+      "reset": "Clear only the scoped synthetic run, restore database writes, verify both IDs absent, then run failed-write and fresh-event sequence again.",
+      "fixture_ids": [
+        "S04-X24"
+      ]
+    },
+    {
+      "id": "F-03",
+      "requirement_ids": [
+        "S04-R25"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Publish invalid numeric field",
+      "expected": "Rejected with reason; neither raw nor SQL row created.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S04-X25"
+      ]
+    },
+    {
+      "id": "F-04",
+      "requirement_ids": [
+        "S04-R26"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Stop SQL read or inject read failure",
+      "expected": "API returns safe HTTP 503 without internal details; after restart, same event is readable.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S04-X26"
+      ]
+    }
+  ],
+  "mqtt": {
+    "broker_host": "test.mosquitto.org",
+    "broker_port": 1883,
+    "namespace_pattern": "128-354/s04/{run_id}",
+    "telemetry_topic_pattern": "128-354/s04/{run_id}/telemetry/{device_id}",
+    "command_topic_pattern": "128-354/s04/{run_id}/command/{device_id}",
+    "state_topic_pattern": "128-354/s04/{run_id}/state/{device_id}",
+    "client_id_pattern": "s04-{run_id}-{role}",
+    "qos": 1,
+    "encoding": "JSON UTF-8",
+    "event_id_field": "event_id",
+    "observer_step": "Use a separate MQTT client subscribed to scoped telemetry, command and state topics; record event ID, topic, timestamp and payload."
+  },
+  "interfaces": {
+    "simulator_injection": "Document a CLI command or local HTTP POST accepting case ID plus JSON fixture; preserve event_id and device_id.",
+    "raw_inspection": "Document a read-only query by event_id returning accepted payload and timestamp or no row.",
+    "sql_inspection": "Document a read-only Docker SQL query by source event_id returning typed value, unit, status and timestamp.",
+    "dashboard_page": "Document browser page path and test a smartphone viewport at 390 px width.",
+    "dashboard_data": "Document JSON endpoint or browser data mapping by source event_id; compare with SQL.",
+    "command_transport": "Document authorised network MQTT command topic/payload with device_id, run_id and command.",
+    "state_transport": "Document MQTT reported state topic/payload with source command event_id and simulated effect.",
+    "reset": "Document CLI or local endpoint to reset only scoped synthetic run; restore services and seed."
+  },
+  "workstreams": [
+    {
+      "id": "W1",
+      "name": "Device and gateway",
+      "deliverable": "Reusable synthetic simulator and device/actuator feedback",
+      "integration_boundary": "Publish typed telemetry and accept scoped commands",
+      "verification_case_ids": [
+        "S04-C01",
+        "S04-C23"
+      ],
+      "primary_failure_id": "F-01",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W2",
+      "name": "Ingestion and raw storage",
+      "deliverable": "External MQTT subscriber, validation and raw event store",
+      "integration_boundary": "Broker event ID into accepted raw row",
+      "verification_case_ids": [
+        "S04-C02",
+        "S04-C24"
+      ],
+      "primary_failure_id": "F-02",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W3",
+      "name": "Processing and SQL",
+      "deliverable": "Deterministic rules and Docker-managed SQL result",
+      "integration_boundary": "Raw event ID into typed SQL row",
+      "verification_case_ids": [
+        "S04-C03",
+        "S04-C25"
+      ],
+      "primary_failure_id": "F-03",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W4",
+      "name": "Dashboard and control",
+      "deliverable": "Phone-responsive Python dashboard, permissions and command/status",
+      "integration_boundary": "SQL result to browser and network command to reported effect",
+      "verification_case_ids": [
+        "S04-C04",
+        "S04-C26"
+      ],
+      "primary_failure_id": "F-04",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W5",
+      "name": "Failure and recovery",
+      "deliverable": "Reproducible four-failure runbook and evidence",
+      "integration_boundary": "Orchestrate service boundaries and reset",
+      "verification_case_ids": [
+        "S04-C20",
+        "S04-C30"
+      ],
+      "primary_failure_id": null,
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W6",
+      "name": "Reproducibility and cost",
+      "deliverable": "Clean-start docs, safe data and AI evidence, cost JSON",
+      "integration_boundary": "Two clean runs, comparison and ZIP",
+      "verification_case_ids": [
+        "S04-C20",
+        "S04-C30"
+      ],
+      "primary_failure_id": null,
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    }
+  ],
+  "cost_comparison": {
+    "requirement_id": "S04-R30",
+    "feature": "staff seconds to select a full bin for collection",
+    "user": "Authorised waste collection staff",
+    "baseline_condition": "Fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Manual lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+    "prototype_condition": "Same fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Implemented prototype lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+    "metric": "staff seconds to select a full bin for collection",
+    "unit": "s",
+    "expected_direction": "lower if demonstrated; report measured direction even if not lower",
+    "evidence_case_id": "S04-C30",
+    "candidate_costs": [
+      {
+        "name": "Local development effort",
+        "amount": null,
+        "unit": "hours",
+        "basis": "Record actual group time before costing; no value supplied in source.",
+        "input_type": "measured"
+      },
+      {
+        "name": "Optional hosting or hardware",
+        "amount": null,
+        "unit": "currency/year",
+        "basis": "Use a cited supplier quote only if deployed; free local prototype needs no paid account.",
+        "input_type": "estimated"
+      }
+    ],
+    "missing_input_rule": "Record observed baseline and prototype seconds only after both runs; until then keep elapsed, difference, annual net and payback null. Never infer annual savings from one task."
+  }
+}

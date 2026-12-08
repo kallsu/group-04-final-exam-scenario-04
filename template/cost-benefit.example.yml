@@ -1,0 +1,41 @@
+{
+  "requirement_id": "S04-R30",
+  "intended_user": "Authorised waste collection staff",
+  "activity": "staff seconds to select a full bin for collection",
+  "procedure": "Fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Manual lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run. Same fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Implemented prototype lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+  "evidence_refs": [
+    "fixtures/scenario-cases.yml"
+  ],
+  "baseline": {
+    "value": 60,
+    "unit": "s",
+    "source": "Synthetic illustration, replace with an observed result",
+    "kind": "simulated"
+  },
+  "prototype": {
+    "value": 40,
+    "unit": "s",
+    "source": "Synthetic illustration, replace with an observed result",
+    "kind": "simulated"
+  },
+  "one_time_cost": {
+    "value": null,
+    "currency": "THB",
+    "source": "Record actual development hours and cite any valued labour, hardware or setup costs."
+  },
+  "annual_operating_cost": {
+    "value": null,
+    "currency": "THB",
+    "source": "Cite operating costs for the chosen deployment."
+  },
+  "assumptions": [
+    "Synthetic illustration; use identical presentation and stopwatch."
+  ],
+  "difference": -20,
+  "annual_benefit": null,
+  "annual_net_benefit": null,
+  "simple_payback_years": null,
+  "missing_inputs": [
+    "Observed timings, actual development hours, task frequency, labour cost basis and deployment costs"
+  ]
+}
