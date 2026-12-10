@@ -126,3 +126,22 @@ entries:
   evidence_refs:
   - AI-EVIDENCE.md
   - tests/test_lid_timer.py
+- id: AI-09
+  date_utc: '2026-12-10T15:53:05Z'
+  task_ref: 'US-03 / AC-09, issue #2'
+  tool: OpenAI Codex desktop
+  model: GPT-6
+  purpose: Check actual lid readings on my testing branch.
+  prompt_excerpt: find which branch has the code that closes the lid and run the 29 and 30 second test on my branch
+  response_excerpt: BIN-01 reported open at both 29 and 30 seconds.
+  decision: adopted
+  reason: I asked for an independent test of the running simulator on my branch.
+  output_used: Codex brought in the simulator commit from NyiWunna and recorded its observations.
+  verification_method: Codex used a separate MQTT client and two fresh local runs. My earlier personal tests are in AI-02
+    and AI-04.
+  verification_result: The bin reported open at both times in both runs. A later explicit command produced a closed state
+    report.
+  evidence_refs:
+  - evidence/lid-timer.yml
+  - tests/test_lid_timer.py
+  limitations: These live observations were made by Codex. SQL and dashboard verification is still pending.

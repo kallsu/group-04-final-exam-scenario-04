@@ -1,0 +1,62 @@
+story: US-03
+acceptance_criterion: AC-09
+case: S04-C08
+requirement: S04-R08
+related_fixture: S04-X08
+device_id: BIN-01
+observer: OpenAI Codex, at Joseph-Siam’s request
+branch: test/lid-timer
+tested_commit: fc34aa18770f2cde63340244ff22efbf69ec5c23
+simulator_source: NyiWunna at a7b03b0
+environment: Local Mosquitto inside the isolated course simulator image, Python 3.14.7
+expected: Open at 29 seconds and automatically closed at 30 seconds.
+timer_unit_test:
+  command: python -m unittest discover -s tests -p test_lid_timer.py -v
+  result: One test passed.
+live_result: 29 seconds passed. 30 seconds failed in both runs. The bin later closed in response to an explicit command.
+procedure:
+- In an isolated environment, start Mosquitto on port 18884 and use a fresh alphanumeric run ID for each run.
+- Before starting the simulator, subscribe a separate MQTT client to 128-354/s04/<run-id>/+/BIN-01 at QoS 1.
+- Run python -m tools.bin_simulator --local --scenario open --interval 0.25 --run-id <run-id>.
+- Leave the lid open. On the telemetry topic, record the lid_status value, source event ID and timestamp at 29 and 30 seconds.
+- After 31 seconds, publish an explicit close lid command for BIN-01 as a separate control. Match its command_id to the device’s
+  state report.
+runs:
+- run_id: 83259dc2f796412ca297f3a5d290be62
+  telemetry_topic: 128-354/s04/83259dc2f796412ca297f3a5d290be62/telemetry/BIN-01
+  samples:
+  - seconds_open: 29
+    observed: open
+    event_id: c1b6054e-6303-4ecd-9216-02012ec8bd6b
+    timestamp: '2026-12-10T15:57:08.792020Z'
+  - seconds_open: 30
+    observed: open
+    event_id: a9bfe8ae-023e-4aa5-bed1-3378b99fb321
+    timestamp: '2026-12-10T15:57:09.821157Z'
+  commands_observed_before_manual_check: 0
+  state_reports_observed_before_manual_check: 0
+  manual_close:
+    command_id: 2fc0559a-c2ed-4139-a74c-71be243f7103
+    reported_state: closed
+    state_event_id: 613babbf-b328-4555-892c-7decf7dbf07d
+    timestamp: '2026-12-10T15:57:10.899125Z'
+- run_id: 1257f08b497a44489a4db6b37b025fd2
+  telemetry_topic: 128-354/s04/1257f08b497a44489a4db6b37b025fd2/telemetry/BIN-01
+  samples:
+  - seconds_open: 29
+    observed: open
+    event_id: 577aa75d-fa30-49b5-9fbe-0f171885d846
+    timestamp: '2026-12-10T15:58:02.529373Z'
+  - seconds_open: 30
+    observed: open
+    event_id: 87b32981-68be-4d50-a0ee-1a260877fafb
+    timestamp: '2026-12-10T15:58:03.557639Z'
+  commands_observed_before_manual_check: 0
+  state_reports_observed_before_manual_check: 0
+  manual_close:
+    command_id: 0e8221c9-db87-4996-89c0-82fdcad91609
+    reported_state: closed
+    state_event_id: 10ffebb3-8095-4022-8280-3ccfbcbf9a20
+    timestamp: '2026-12-10T15:58:04.655043Z'
+limits: The simulator generated live readings. External MQTT, fixed-fixture injection, SQL and the dashboard were not exercised
+  in these runs.
