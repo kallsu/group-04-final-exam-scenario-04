@@ -17,7 +17,14 @@
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-01",
+    "AI-02",
+    "AI-03",
+    "AI-04",
+    "AI-05",
+    "AI-06",
+    "AI-07",
+    "AI-08"
   ],
   "integrity_confirmation": true
 }
