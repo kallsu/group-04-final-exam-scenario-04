@@ -86,3 +86,27 @@ class TelemetryRepository:
                 "SELECT stage, outcome, occurred_at, error_type, error_message FROM ingestion_trace_events WHERE event_id = %s ORDER BY occurred_at, trace_event_id",
                 (event_id,)).fetchall()
         return dict(event_id=event_id, raw=raw, processed=typed, stages=stages)
+
+    
+    def record_collection(self, collection_id, bin_id, fill_before_pct=None, fill_after_pct=0,
+                          source_event_id=None, run_id=None):
+        """Record a bin collection and clear its open alerts in ONE transaction (US-04, AC-10).
+
+        Both happen or neither does, so the next crew never sees a collected bin
+        that still shows old alerts. A repeated collection_id returns
+        inserted=False and changes nothing.
+        """
+        with self._connection() as conn:
+            row = conn.execute(
+                """INSERT INTO collection_records (collection_id, run_id, bin_id, fill_before_pct, fill_after_pct, source_event_id)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (collection_id) DO NOTHING
+                   RETURNING collection_id, bin_id, collected_at, fill_before_pct, fill_after_pct, source_event_id""",
+                (collection_id, run_id, bin_id, fill_before_pct, fill_after_pct, source_event_id)).fetchone()
+            if row is None:
+                return dict(inserted=False, collection=None, alerts_cleared=0)
+            cleared = conn.execute(
+                """UPDATE bin_alerts SET cleared_at = %s, cleared_by_collection_id = %s
+                   WHERE bin_id = %s AND cleared_at IS NULL""",
+                (row["collected_at"], collection_id, bin_id)).rowcount
+        return dict(inserted=True, collection=row, alerts_cleared=cleared)
