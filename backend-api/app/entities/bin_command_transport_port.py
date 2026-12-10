@@ -1,0 +1,13 @@
+from typing import Protocol
+
+
+class BinCommandTransportPort(Protocol):
+    run_id: str
+
+    @property
+    def connected(self) -> bool: ...
+    def start(self) -> None: ...
+    def stop(self) -> None: ...
+    def publish(self, payload: dict, timeout: float) -> bool:
+        """Publish to the payload's device command topic; wait at most timeout seconds for PUBACK."""
+        ...

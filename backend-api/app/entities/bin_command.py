@@ -1,0 +1,64 @@
+"""Pure S04 bin command validation and server-side safety/freshness rules (US-02)."""
+from datetime import timedelta
+from decimal import Decimal
+from app.entities.registration import RegistrationError
+
+
+class BinCommandError(RegistrationError):
+    def __init__(self, status, code, message, headers=None):
+        super().__init__(status, code, message)
+        self.headers = headers
+
+
+def _number(value):
+    return type(value) in (int, float, Decimal)
+
+
+# command -> readings that must all be fresh and pass: (sensor_field, unit, test, condition text).
+# Command names match fixtures S04-X01..X04 and the mapping S04-B01..B04.
+RULES = {
+    "compact": (
+        ("fill_level", "%", lambda v: _number(v) and v >= 85, "fill level at least 85 %"),
+        ("bin_weight", "kg", lambda v: _number(v) and v < 100, "weight below 100 kg"),
+    ),
+    "activate alarm": (
+        ("bin_temperature", "deg C", lambda v: _number(v) and v > 60, "temperature above 60 deg C"),
+    ),
+    "lock deposits": (
+        ("bin_weight", "kg", lambda v: _number(v) and v >= 100, "weight at least 100 kg"),
+    ),
+    "close lid": (
+        ("lid_status", "enum", lambda v: v == "open", "lid open"),
+    ),
+}
+# Readings dated this far ahead of the server clock are not trusted either.
+FUTURE_TOLERANCE = timedelta(seconds=5)
+
+
+def command_request(payload):
+    if type(payload) is not dict or set(payload) != {"command"}:
+        raise BinCommandError(400, "invalid_request", "Expected exactly command.")
+    if payload["command"] not in RULES:
+        raise BinCommandError(400, "invalid_request", "Unknown command; use one of: " + ", ".join(RULES) + ".")
+    return payload["command"]
+
+
+def required_fields(command):
+    return [field for field, *_ in RULES[command]]
+
+
+def check_rule(command, readings, now, max_age):
+    """Return the source event IDs that satisfied the rule, or raise 409."""
+    basis = []
+    for field, unit, test, condition in RULES[command]:
+        reading = readings.get(field)
+        if reading is None:
+            raise BinCommandError(409, "no_reading", f"No {field} reading is available for this bin.")
+        observed_at = reading["observed_at"]
+        if getattr(observed_at, "tzinfo", None) is None or not -FUTURE_TOLERANCE <= now - observed_at <= max_age:
+            raise BinCommandError(409, "stale_reading",
+                                  f"The latest {field} reading is older than {int(max_age.total_seconds())} s.")
+        if reading["unit"] != unit or not test(reading["value"]):
+            raise BinCommandError(409, "rule_not_met", f"Refused: {command} requires {condition}.")
+        basis.append(reading["event_id"])
+    return basis
