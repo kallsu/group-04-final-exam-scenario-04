@@ -110,3 +110,104 @@ class TelemetryRepository:
                    WHERE bin_id = %s AND cleared_at IS NULL""",
                 (row["collected_at"], collection_id, bin_id)).rowcount
         return dict(inserted=True, collection=row, alerts_cleared=cleared)
+
+    
+    #Commands and bin state (US-02, US-05, AC-11)
+
+    def record_command(self, command_id, bin_id, actuator_type, command, requested_role, decision,
+                       reason_code=None, source_event_id=None, run_id=None):
+        """Record a command request and the backend's decision on it.
+
+        Record denied commands too: the decision is evidence of role-limited
+        control. Returns False if this command_id was already recorded.
+        """
+        with self._connection() as conn:
+            result = conn.execute(
+                """INSERT INTO actuator_commands
+                   (command_id, run_id, bin_id, actuator_type, command, requested_role, decision, reason_code, source_event_id)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (command_id) DO NOTHING""",
+                (command_id, run_id, bin_id, actuator_type, command, requested_role, decision, reason_code, source_event_id))
+            return result.rowcount == 1
+
+    def record_state_report(self, bin_id, actuator_type, reported_state,
+                            command_id=None, effect_value=None, effect_unit=None, run_id=None):
+        """Record what a device reported on its state topic.
+
+        command_id links the report to the command it answers, so "command
+        accepted" and "device reports on" stay separate but traceable.
+        """
+        with self._connection() as conn:
+            return conn.execute(
+                """INSERT INTO actuator_state_reports
+                   (run_id, command_id, bin_id, actuator_type, reported_state, effect_value, effect_unit)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)
+                   RETURNING report_id, run_id, command_id, bin_id, actuator_type, reported_state, effect_value, effect_unit, reported_at""",
+                (run_id, command_id, bin_id, actuator_type, reported_state, effect_value, effect_unit)).fetchone()
+
+    def command(self, command_id):
+        """Return one command and every state report that answers it (AC-11 evidence)."""
+        with self._connection() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            command = conn.execute(
+                "SELECT command_id, run_id, bin_id, actuator_type, command, requested_role, decision, reason_code, source_event_id, requested_at FROM actuator_commands WHERE command_id = %s",
+                (command_id,)).fetchone()
+            reports = conn.execute(
+                "SELECT report_id, reported_state, effect_value, effect_unit, reported_at FROM actuator_state_reports WHERE command_id = %s ORDER BY reported_at, report_id",
+                (command_id,)).fetchall()
+        return dict(command=command, reports=reports)
+
+    # Alerts (AC-03, AC-06, F-01)
+
+    def raise_alert(self, bin_id, alert_type, source_event_id=None, run_id=None):
+        """Open an alert. Returns False if the same alert is already open.
+
+        The partial unique index ux_bin_alerts_one_open allows one open alert
+        per bin and type, so a duplicate reading has no duplicate effect.
+        """
+        with self._connection() as conn:
+            result = conn.execute(
+                """INSERT INTO bin_alerts (run_id, bin_id, alert_type, source_event_id)
+                   VALUES (%s, %s, %s, %s)
+                   ON CONFLICT (bin_id, alert_type) WHERE cleared_at IS NULL DO NOTHING""",
+                (run_id, bin_id, alert_type, source_event_id))
+            return result.rowcount == 1
+
+    def clear_alerts(self, bin_id, alert_type=None):
+        """Close a bin's open alerts (all types, or one type). Returns how many."""
+        with self._connection() as conn:
+            if alert_type is None:
+                result = conn.execute(
+                    "UPDATE bin_alerts SET cleared_at = now() WHERE bin_id = %s AND cleared_at IS NULL", (bin_id,))
+            else:
+                result = conn.execute(
+                    "UPDATE bin_alerts SET cleared_at = now() WHERE bin_id = %s AND alert_type = %s AND cleared_at IS NULL",
+                    (bin_id, alert_type))
+            return result.rowcount
+
+    # Phone dashboard summary (US-01)
+    def bin_status(self, bin_id):
+        """Everything the phone view needs for one bin, from one snapshot:
+        thresholds, latest readings, current actuator states, open alerts and
+        the last collection."""
+        with self._connection() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            thresholds = conn.execute(
+                "SELECT fill_trigger_pct, temp_trigger_c, safe_weight_kg, lid_close_after_s FROM bins WHERE bin_id = %s",
+                (bin_id,)).fetchone()
+            if thresholds is None:
+                return None
+            readings = conn.execute(
+                "SELECT metric, event_id, observed_at, numeric_value, text_value, unit FROM bin_latest_readings WHERE bin_id = %s ORDER BY metric",
+                (bin_id,)).fetchall()
+            actuators = conn.execute(
+                "SELECT actuator_type, reported_state, effect_value, effect_unit, command_id, reported_at FROM bin_current_state WHERE bin_id = %s ORDER BY actuator_type",
+                (bin_id,)).fetchall()
+            alerts = conn.execute(
+                "SELECT alert_type, source_event_id, raised_at FROM bin_alerts WHERE bin_id = %s AND cleared_at IS NULL ORDER BY raised_at DESC",
+                (bin_id,)).fetchall()
+            last_collection = conn.execute(
+                "SELECT collection_id, collected_at, fill_before_pct, fill_after_pct FROM collection_records WHERE bin_id = %s ORDER BY collected_at DESC LIMIT 1",
+                (bin_id,)).fetchone()
+        return dict(bin_id=bin_id, thresholds=thresholds, readings=readings, actuators=actuators,
+                    alerts=alerts, last_collection=last_collection)

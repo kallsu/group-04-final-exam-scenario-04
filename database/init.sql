@@ -4,6 +4,7 @@ CREATE TABLE ingestion_trace_events (
     trace_event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trace_id       UUID NOT NULL,
     event_id       TEXT,
+    run_id         TEXT,
     stage          TEXT NOT NULL
                    CHECK (stage IN (
                        'mqtt_received',
@@ -44,6 +45,9 @@ CREATE INDEX ix_ingestion_trace_event_time
 
 CREATE INDEX ix_ingestion_trace_id_time
     ON ingestion_trace_events (trace_id, occurred_at);
+    
+CREATE INDEX ix_ingestion_trace_run
+    ON ingestion_trace_events (run_id, occurred_at);
 
 
 -- Raw stage: the validated envelope exactly as received, before transform.
@@ -167,6 +171,7 @@ CREATE INDEX IF NOT EXISTS ix_actuator_commands_bin_time
 -- command_id is NULL for reports without a command
 CREATE TABLE IF NOT EXISTS actuator_state_reports (
     report_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id         TEXT,
     command_id     TEXT REFERENCES actuator_commands(command_id),
     bin_id         TEXT NOT NULL REFERENCES bins(bin_id),
     actuator_type  TEXT NOT NULL CHECK (actuator_type IN ('compactor', 'warning_alarm', 'bin_lock', 'lid_motor')),
@@ -205,6 +210,7 @@ CREATE INDEX IF NOT EXISTS ix_collection_bin_time
 -- collection (or the next normal reading) clears it.
 CREATE TABLE IF NOT EXISTS bin_alerts (
     alert_id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id                   TEXT,
     bin_id                   TEXT NOT NULL REFERENCES bins(bin_id),
     alert_type               TEXT NOT NULL CHECK (alert_type IN ('full', 'hot', 'heavy', 'lid_open')),
     source_event_id          TEXT REFERENCES telemetry_events(event_id) ON DELETE SET NULL,
@@ -234,3 +240,20 @@ SELECT DISTINCT ON (t.device_id, t.metric)
 FROM telemetry_events t
 JOIN bins b ON b.bin_id = t.device_id
 ORDER BY t.device_id, t.metric, t.observed_at DESC, t.event_id DESC;
+
+
+-- Current state of every actuator on every bin: the newest report for each.
+-- A view (not a table) so it can never disagree with the report history,
+-- and it survives restarts because the reports are stored.
+CREATE OR REPLACE VIEW bin_current_state AS
+SELECT DISTINCT ON (r.bin_id, r.actuator_type)
+       r.bin_id,
+       r.actuator_type,
+       r.reported_state,
+       r.effect_value,
+       r.effect_unit,
+       r.command_id,
+       r.run_id,
+       r.reported_at
+FROM actuator_state_reports r
+ORDER BY r.bin_id, r.actuator_type, r.reported_at DESC, r.report_id DESC;
