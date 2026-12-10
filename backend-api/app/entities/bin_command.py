@@ -1,6 +1,8 @@
-"""Pure S04 bin command validation and server-side safety/freshness rules (US-02)."""
+"""Pure S04 bin command validation, safety/freshness rules (US-02) and state reports (US-05)."""
 from datetime import timedelta
 from decimal import Decimal
+import re
+from uuid import UUID
 from app.entities.registration import RegistrationError
 
 
@@ -62,3 +64,32 @@ def check_rule(command, readings, now, max_age):
             raise BinCommandError(409, "rule_not_met", f"Refused: {command} requires {condition}.")
         basis.append(reading["event_id"])
     return basis
+
+
+# US-05: a command with no matching report within this window is timed_out.
+COMMAND_TIMEOUT = timedelta(seconds=10)
+# Device-reported states such as "on", "locked", "closed".
+REPORTED_STATE = re.compile(r"[a-z][a-z0-9 _-]{0,31}")
+
+
+def state_report(topic_device_id, payload):
+    """Validate a device state report; return (command_id, reported_state) or raise ValueError.
+
+    Required: command_id (UUID), device_id (must match the topic) and
+    reported_state. Other fields, such as the simulated effect, are ignored.
+    """
+    if type(payload) is not dict:
+        raise ValueError("State report must be a JSON object.")
+    if payload.get("device_id") != topic_device_id:
+        raise ValueError("State report device_id does not match its topic.")
+    command_id, reported_state = payload.get("command_id"), payload.get("reported_state")
+    if type(command_id) is not str or type(reported_state) is not str or not REPORTED_STATE.fullmatch(reported_state):
+        raise ValueError("State report needs command_id and reported_state.")
+    return str(UUID(command_id)), reported_state
+
+
+def command_status(command, now):
+    """Effective state: observed once reported, timed_out 10 s after requested_at, else pending."""
+    if command["state"] == "observed":
+        return "observed"
+    return "timed_out" if now - command["requested_at"] >= COMMAND_TIMEOUT else "pending"

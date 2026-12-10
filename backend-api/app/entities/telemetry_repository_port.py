@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Protocol, Any
 
 
@@ -23,3 +24,13 @@ class TelemetryRepositoryPort(Protocol):
     # state ("pending"), requested_role, requested_at (UTC datetime) and
     # basis_event_ids (source event IDs of the readings that satisfied the rule).
     def create_command(self, command: Mapping[str, Any]) -> None: ...
+
+    # S04 US-05. One stored command by ID, or None. Keys: command_id, device_id,
+    # command, state ("pending" or "observed"; timed_out is derived from
+    # requested_at, never stored), requested_at, reported_state and reported_at
+    # (both None until a report is recorded).
+    def get_command(self, command_id: str) -> Mapping[str, Any] | None: ...
+    # Record the device-reported state. Update only while the command is still
+    # pending (UPDATE ... WHERE state = 'pending') so a duplicate report never
+    # overwrites the first one; reported_at is the server receive time (UTC).
+    def mark_command_reported(self, command_id: str, reported_state: str, reported_at: datetime) -> None: ...

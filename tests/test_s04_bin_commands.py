@@ -59,7 +59,7 @@ class FakeTransport:
         self.connected, self.result = True, result
         self.published, self.log = [], log if log is not None else []
 
-    def start(self):
+    def start(self, on_state):
         pass
 
     def stop(self):

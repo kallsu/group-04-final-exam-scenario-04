@@ -1,11 +1,15 @@
-"""S04 command publisher: QoS 1 UTF-8 JSON to 128-354/s04/{run_id}/command/{device_id}."""
+"""S04 command transport: publishes QoS 1 UTF-8 JSON commands to
+128-354/s04/{run_id}/command/{device_id} and, on the same connection, receives
+device reports from 128-354/s04/{run_id}/state/{device_id}."""
 import json
+import logging
 import os
 import re
 import paho.mqtt.client as mqtt
 from mqtt_connection import MqttConnection
 
 COMMAND_TOPIC = "128-354/s04/{run_id}/command/{device_id}"
+STATE_TOPIC = "128-354/s04/{run_id}/state/{device_id}"
 # Topic segments must never carry MQTT wildcards or separators (+, #, /).
 TOPIC_SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
@@ -17,7 +21,9 @@ class BinCommandMqtt:
         self.run_id = os.getenv("S04_RUN_ID", "synthetic-run-01")
         if not TOPIC_SEGMENT.fullmatch(self.run_id):
             raise ValueError("S04_RUN_ID must be 1-64 letters, digits, '_' or '-'.")
-        self.connection = connection_factory(f"s04-{self.run_id}-backend",
+        self._state = lambda device_id, payload: None
+        self.state_prefix = STATE_TOPIC.format(run_id=self.run_id, device_id="")
+        self.connection = connection_factory(f"s04-{self.run_id}-backend", self._on_connect, self._on_message,
             host=os.getenv("S04_MQTT_HOST", "public-broker"),
             port=int(os.getenv("S04_MQTT_PORT", "1883")))
 
@@ -25,8 +31,31 @@ class BinCommandMqtt:
     def connected(self):
         return self.connection.connected.is_set()
 
-    def start(self):
+    def start(self, on_state):
+        self._state = on_state
         self.connection.start()
+
+    def _on_connect(self, client):
+        # Runs on every (re)connection, so the subscription survives broker restarts.
+        client.subscribe(self.state_prefix + "+", qos=1)
+
+    def _on_message(self, client, message):
+        # Paho's network thread calls this; nothing may escape and stop the loop.
+        if getattr(message, "retain", False) or not message.topic.startswith(self.state_prefix):
+            return
+        device_id = message.topic[len(self.state_prefix):]
+        if not TOPIC_SEGMENT.fullmatch(device_id):
+            return
+        try:
+            payload = json.loads(message.payload.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            logging.warning("Discarded malformed S04 state report")
+            return
+        try:
+            self._state(device_id, payload)
+        except Exception:
+            # e.g. a database outage while recording the report.
+            logging.exception("S04 state report could not be recorded")
 
     def stop(self):
         self.connection.stop()

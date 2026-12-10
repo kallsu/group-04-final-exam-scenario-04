@@ -5,9 +5,11 @@ device-reported effect arrives separately on the state topic, carrying this
 command_id as its source event_id.
 """
 from datetime import datetime, timedelta, timezone
+import logging
 from uuid import uuid4
 from app.demo_identity import DemoIdentity, S04DemoRoles
-from app.entities.bin_command import BinCommandError, check_rule, command_request, required_fields
+from app.entities.bin_command import (BinCommandError, check_rule, command_request, command_status,
+                                      required_fields, state_report)
 from app.entities.bin_command_transport_port import BinCommandTransportPort
 from app.entities.telemetry_repository_port import TelemetryRepositoryPort
 
@@ -20,7 +22,7 @@ class BinCommandService:
         self.identity = DemoIdentity(S04DemoRoles())
 
     def start(self):
-        self.transport.start()
+        self.transport.start(self.receive_state)
 
     def stop(self):
         self.transport.stop()
@@ -53,3 +55,33 @@ class BinCommandService:
         if not published:
             raise BinCommandError(503, "publication_failed", "MQTT publication was not acknowledged.")
         return {"command_id": command_id, "state": "pending"}
+
+    def receive_state(self, device_id, payload):
+        """Record a device state report for its pending command (US-05); return True if recorded.
+
+        Malformed reports, unknown command IDs, another bin's command and
+        commands already observed or timed out are ignored.
+        """
+        try:
+            command_id, reported_state = state_report(device_id, payload)
+        except ValueError:
+            logging.warning("Discarded invalid S04 state report from %s", device_id)
+            return False
+        command = self.repository.get_command(command_id)
+        now = self.utcnow()
+        if command is None or command["device_id"] != device_id or command_status(command, now) != "pending":
+            logging.info("Ignored S04 state report for an unknown or handled command")
+            return False
+        self.repository.mark_command_reported(command_id, reported_state, now)
+        return True
+
+    def command_status(self, device_id, command_id):
+        """Return the command's effective status, or None if it is unknown for this bin."""
+        command = self.repository.get_command(command_id)
+        if command is None or command["device_id"] != device_id:
+            return None
+        state = command_status(command, self.utcnow())
+        observed = state == "observed"
+        return dict(command_id=command["command_id"], command=command["command"], state=state,
+                    reported_state=command["reported_state"] if observed else None,
+                    reported_at=command["reported_at"] if observed else None)

@@ -48,7 +48,7 @@ The server checks the latest processed reading for each field the rule needs (`l
 | `lock deposits` | `bin_weight` ≥ 100 kg |
 | `close lid` | `lid_status` is `open` |
 
-Responses: `202 {"command_id": "<uuid>", "state": "pending"}` once the command is recorded (`create_command`) and the broker acknowledges it. `400` is returned for an unknown command or body, `401` for a missing or invalid credential (with `WWW-Authenticate: Bearer`) and `403` when the caller is not an operator. `409` means `rule_not_met`, `stale_reading` or `no_reading`. `503` covers a database failure or an unacknowledged publication. A 202 means the command was accepted, not that it took effect: the bin reports its effect separately on the state topic, referencing the `command_id` as its source `event_id`.
+Responses: `202 {"command_id": "<uuid>", "state": "pending"}` once the command is recorded (`create_command`) and the broker acknowledges it. `400` is returned for an unknown command or body, `401` for a missing or invalid credential (with `WWW-Authenticate: Bearer`) and `403` when the caller is not an operator. `409` means `rule_not_met`, `stale_reading` or `no_reading`. `503` covers a database failure or an unacknowledged publication. A 202 means the command was accepted, not that it took effect: the bin reports its effect separately on the state topic, carrying the same `command_id` (see US-05 below).
 
 The command is published as QoS 1 UTF-8 JSON `{"event_id": "<command_id>", "run_id", "device_id", "command"}` to `128-354/s04/{run_id}/command/{device_id}` with client ID `s04-{run_id}-backend`. Settings:
 
@@ -65,3 +65,25 @@ curl -i -X POST http://localhost:18000/api/v1/s04/bins/BIN-01/commands \
   -H 'Authorization: Bearer s04-demo-operator' -H 'Content-Type: application/json' \
   -d '{"command": "compact"}'
 ```
+
+## S04 reported command state (US-05)
+
+The backend uses the same S04 MQTT connection and settings to subscribe to `128-354/s04/{run_id}/state/+` at QoS 1. Each bin reports a command's result as UTF-8 JSON on `128-354/s04/{run_id}/state/{device_id}`:
+
+```json
+{"event_id": "s04-state-01", "run_id": "synthetic-run-01", "device_id": "BIN-01",
+ "command_id": "<command_id from the 202>", "reported_state": "on",
+ "effect": {"sensor_field": "fill_level", "from": 90, "to": 65, "unit": "%"}}
+```
+
+`command_id`, `device_id` (must equal the topic's bin) and `reported_state` (lower-case, such as `on`, `locked` or `closed`) are required. Other fields are accepted but not stored. The backend records the report with `mark_command_reported(command_id, reported_state, reported_at)`, using its own receive time as `reported_at`. It ignores these reports, logging each without stopping the subscription:
+
+- malformed or non-UTF-8 JSON, and missing or invalid fields
+- retained messages
+- an unknown command ID, or another bin's command
+- a command that is already observed
+- a report arriving 10 s or more after `requested_at`
+
+`GET /api/v1/s04/bins/{device_id}/commands/{command_id}` returns `command_id`, `command`, `state`, `reported_state` and `reported_at`. `state` is `observed` once a report is recorded, `timed_out` when no report arrived within 10 s of `requested_at`, and `pending` otherwise. The timeout is worked out when the command is read and is never stored. `reported_state` and `reported_at` are `null` unless the state is `observed`. An unknown command ID, or a command belonging to another bin, returns `404 not_found`. A malformed command ID returns `400` and a database failure `503`. Like the other telemetry reads, this endpoint needs no credential.
+
+The updated process value (fill level 65 %) reaches SQL and the browser as ordinary telemetry with its own event ID. The `effect` field in the report is not the source of truth.
