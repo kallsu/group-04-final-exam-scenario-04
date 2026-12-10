@@ -34,3 +34,8 @@ class TelemetryRepositoryPort(Protocol):
     # pending (UPDATE ... WHERE state = 'pending') so a duplicate report never
     # overwrites the first one; reported_at is the server receive time (UTC).
     def mark_command_reported(self, command_id: str, reported_state: str, reported_at: datetime) -> None: ...
+
+    # S04 run-scoped reset. Delete only rows belonging to this synthetic run_id,
+    # across every S04 table, in one transaction, and return the deleted row count
+    # per table name (include tables with 0). Never touch other runs or Lesson 11 data.
+    def reset_run(self, run_id: str) -> Mapping[str, int]: ...
