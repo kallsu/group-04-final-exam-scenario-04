@@ -34,8 +34,14 @@ class BinCommandService:
             raise BinCommandError(401, "unauthenticated", "A valid Bearer credential is required.",
                                   headers={"WWW-Authenticate": "Bearer"})
         if role != "operator":
-            raise BinCommandError(403, "forbidden", "Only an operator may command bins.")
+            raise BinCommandError(403, "forbidden", "This action requires the operator role.")
         return role
+
+    def reset_run(self, role, run_id):
+        """Delete one synthetic run's S04 rows; database errors propagate to the 503 handler."""
+        deleted = {str(table): int(count) for table, count in self.repository.reset_run(run_id).items()}
+        logging.info("S04 run %s reset by %s; deleted rows: %s", run_id, role, deleted)
+        return {"run_id": run_id, "deleted": deleted}
 
     def command(self, role, device_id, payload):
         command = command_request(payload)

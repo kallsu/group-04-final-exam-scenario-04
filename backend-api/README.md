@@ -87,3 +87,27 @@ The backend uses the same S04 MQTT connection and settings to subscribe to `128-
 `GET /api/v1/s04/bins/{device_id}/commands/{command_id}` returns `command_id`, `command`, `state`, `reported_state` and `reported_at`. `state` is `observed` once a report is recorded, `timed_out` when no report arrived within 10 s of `requested_at`, and `pending` otherwise. The timeout is worked out when the command is read and is never stored. `reported_state` and `reported_at` are `null` unless the state is `observed`. An unknown command ID, or a command belonging to another bin, returns `404 not_found`. A malformed command ID returns `400` and a database failure `503`. Like the other telemetry reads, this endpoint needs no credential.
 
 The updated process value (fill level 65 %) reaches SQL and the browser as ordinary telemetry with its own event ID. The `effect` field in the report is not the source of truth.
+
+## S04 run-scoped reset
+
+`POST /api/v1/s04/runs/{run_id}/reset` deletes the S04 rows of one synthetic run and nothing else. Other runs and Lesson 11 data are kept. The endpoint uses the same rules as the S04 commands:
+
+- **Credentials:** `Authorization: Bearer s04-demo-operator` is required. A missing or invalid credential returns `401` with `WWW-Authenticate: Bearer`, and `s04-demo-viewer` returns `403 forbidden`. Credentials are checked before `run_id`.
+- **`run_id`:** 1–64 letters, digits, `-` or `_`. Anything else returns `400 invalid_request`, and nothing is deleted.
+- **Deletion:** the backend calls the repository's `reset_run(run_id)` with exactly the `run_id` from the path. That function deletes the run's rows from every S04 table in one transaction.
+- **Database failure:** returns the usual safe `503 service_unavailable`.
+
+Reset the synthetic run against the local stack:
+
+```sh
+curl -i -X POST http://localhost:18000/api/v1/s04/runs/synthetic-run-01/reset \
+  -H 'Authorization: Bearer s04-demo-operator'
+```
+
+A successful reset returns `200` with the deleted row count per table, for example:
+
+```json
+{"run_id": "synthetic-run-01", "deleted": {"raw_events": 3, "telemetry_events": 3, "s04_commands": 1}}
+```
+
+The table names and counts come from `reset_run`. A second reset of the same run returns zero counts. Before re-running a fixture, run the read-only raw and SQL event-ID queries to check that the run's event IDs are absent. For the assessed run, replace `synthetic-run-01` with that run's fresh ID.

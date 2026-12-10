@@ -1,10 +1,19 @@
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
-from fastapi import APIRouter, Body, Depends, Request
+from fastapi import APIRouter, Body, Depends, Path, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from app.routes.telemetry_routes import DeviceId, ERROR_ENVELOPE
+
+# Letters, digits, hyphen and underscore, 1-64 characters; anything else is a 400.
+RunId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$", examples=["synthetic-run-01"])]
+
+
+class S04RunReset(BaseModel):
+    """Rows deleted for one synthetic run, per table."""
+    run_id: str
+    deleted: dict[str, int]
 
 
 class BinCommandStatus(BaseModel):
@@ -37,6 +46,15 @@ class BinCommandRoutes:
                                   response_model=BinCommandStatus,
                                   responses={404: {"description": "Unknown command for this bin", **ERROR_ENVELOPE},
                                              503: {"description": "Database unavailable", **ERROR_ENVELOPE}})
+
+        def reset(run_id: RunId, role: Annotated[str, Depends(self.operator)]):
+            """Delete only this synthetic run's S04 rows (run-scoped reset)."""
+            return self.service.reset_run(role, run_id)
+
+        self.router.add_api_route("/s04/runs/{run_id}/reset", reset, methods=["POST"], status_code=200,
+                                  response_model=S04RunReset,
+                                  responses={status: responses[status] for status in (401, 403)}
+                                  | {503: {"description": "Database unavailable", **ERROR_ENVELOPE}})
 
     def status(self, device_id: DeviceId, command_id: UUID):
         """Read whether the bin reported the command's effect: pending, observed or timed_out (US-05)."""
