@@ -19,7 +19,7 @@ class Database:
             with self.pool.connection() as conn:
                 conn.execute("""INSERT INTO ingestion_trace_events
                     (trace_id,event_id,stage,outcome,occurred_at,device_id,worker_name,duration_ms,error_type,error_message,details)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",   #%s is a placeholder
                     (row["trace_id"], row["event_id"], row["stage"], row["outcome"], row["occurred_at"], row["device_id"], row["worker_name"], row["duration_ms"], row["error_type"], row["error_message"], Jsonb(row["details"])))
         except Exception as exc:
             self.logger.error("Trace persistence unavailable at stage %s (%s)", row["stage"], type(exc).__name__)
