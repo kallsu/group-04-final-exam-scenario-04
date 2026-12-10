@@ -11,18 +11,22 @@ class Database:
         self.pool = pool
         self.logger = logging.getLogger("ingestion")
 
-    def record_stage(self, row):
-        """Log every stage and attempt to persist it without hiding outages."""
-        level = logging.WARNING if row["outcome"] in ("rejected", "duplicate") else logging.ERROR if row["outcome"] == "failed" else logging.INFO
-        self.logger.log(level, json.dumps({k: str(v) if v is not None else None for k, v in row.items() if k not in ("details",)}))
-        try:
-            with self.pool.connection() as conn:
-                conn.execute("""INSERT INTO ingestion_trace_events
-                    (trace_id,event_id,stage,outcome,occurred_at,device_id,worker_name,duration_ms,error_type,error_message,details)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (row["trace_id"], row["event_id"], row["stage"], row["outcome"], row["occurred_at"], row["device_id"], row["worker_name"], row["duration_ms"], row["error_type"], row["error_message"], Jsonb(row["details"])))
-        except Exception as exc:
-            self.logger.error("Trace persistence unavailable at stage %s (%s)", row["stage"], type(exc).__name__)
+        def record_stage(self, row):
+            """Log every stage and attempt to persist it without hiding outages."""
+            level = logging.WARNING if row["outcome"] in ("rejected", "duplicate") else logging.ERROR if row["outcome"] == "failed" else logging.INFO
+            self.logger.log(level, json.dumps({k: str(v) if v is not None else None for k, v in row.items() if k not in ("details",)}))
+            try:
+                with self.pool.connection() as conn:
+                    conn.execute("""INSERT INTO ingestion_trace_events
+                        (trace_id,event_id,run_id,stage,outcome,occurred_at,device_id,worker_name,duration_ms,error_type,error_message,details)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        # event_id is TEXT in the S04 schema; str() also accepts the
+                        # UUID objects the baseline subscriber still produces.
+                        # run_id is optional: row.get() returns None until the trace
+                        # code starts passing it.
+                        (row["trace_id"], _text_or_none(row["event_id"]), row.get("run_id"), row["stage"], row["outcome"], row["occurred_at"], row["device_id"], row["worker_name"], row["duration_ms"], row["error_type"], row["error_message"], Jsonb(row["details"])))
+            except Exception as exc:
+                self.logger.error("Trace persistence unavailable at stage %s (%s)", row["stage"], type(exc).__name__)
 
     def insert(self, event):
         """Commit one reading and return false for an existing event ID."""
