@@ -17,9 +17,16 @@ Trace `S04-C20` · `S04-R20` · `S04-X20`.
 ```gherkin
 Scenario: AC-01 S04-C20
   Given Scoped external broker and clean local SQL.
-  When Publish fixed event; inspect independent MQTT observation, raw row, SQL row and phone view.
+  When Publish the fixed event and inspect the independent MQTT observation, raw row and SQL row.
+  And Reload the dashboard in a named smartphone profile with a 390 px-wide portrait viewport.
   Then One raw and one SQL row with source event ID s04-trace-01 and processed 90 %; phone browser shows the same ID, value and unit.
 ```
+
+The dashboard must adapt to the smartphone viewport. The operator must be able to find BIN-01 and read the labels, event ID `s04-trace-01`, value `90 %` and status without zooming or horizontal page scrolling. Text and controls must remain free of clipping and overlap.
+
+In the same phone viewport, use the dashboard to activate the hot-bin alarm in AC-03. Confirm that the control is reachable and operable and that the command feedback and reported state (warning alarm reports on) are visible. Also verify that the dashboard retrieval error in AC-16 is readable in the phone layout.
+
+Record the submitted revision, browser, smartphone profile, viewport dimensions and orientation, reading shown, control exercised and observed outcome. Capture any failure with a screenshot or reproducible description, then rerun the affected check after fixing it.
 
 ## US-02 — Respond to a full, hot or heavy bin
 
