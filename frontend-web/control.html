@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Control | WasteTrack</title>
+    <link rel="stylesheet" href="/assets/styles/main.css">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Waste<span>Track</span></h2>
+            <p>IoT Management System</p>
+        </div>
+
+        <nav class="navigation">
+            <a href="/">Dashboard</a>
+            <a href="/bins.html">Bin Monitoring</a>
+            <a href="/alerts.html">Alerts</a>
+            <a href="/control.html" class="active">Device Control</a>
+            <a href="/collections.html">Collections</a>
+            <a href="/traces.html">Event Traces</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>IoT Scenario 04</p>
+            <p>Waste Management</p>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="top-header">
+            <div>
+                <p class="eyebrow">Waste Management System</p>
+                <h1>Device Control</h1>
+                <p>Monitor and control connected waste-bin devices.</p>
+            </div>
+
+            <button id="refresh-controls" type="button">
+                Refresh Status
+            </button>
+        </header>
+
+
+        <!-- BIN SELECTION -->
+
+        <section class="content-card">
+
+            <h2>Select Waste Bin</h2>
+
+            <label for="selected-bin">Bin ID</label>
+
+            <select id="selected-bin">
+                <option value="BIN-01">BIN-01</option>
+                <option value="BIN-02">BIN-02</option>
+                <option value="BIN-03">BIN-03</option>
+            </select>
+
+            <p>Select the bin whose devices you want to monitor.</p>
+
+        </section>
+
+
+        <!-- COMPACTOR -->
+
+        <section class="dashboard-section">
+
+            <h2>Device Controls</h2>
+
+            <div class="summary-grid">
+
+                <article class="content-card">
+
+                    <h3>Compactor</h3>
+
+                    <p>Reduces the occupied volume of waste.</p>
+
+                    <p>Reported State:</p>
+
+                    <strong id="compactor-state">Unknown</strong>
+
+                    <div class="control-buttons">
+
+                        <button
+                            type="button"
+                            data-device="compactor"
+                            data-command="on">
+                            Turn ON
+                        </button>
+
+                        <button
+                            type="button"
+                            data-device="compactor"
+                            data-command="off">
+                            Turn OFF
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- WARNING ALARM -->
+
+                <article class="content-card">
+
+                    <h3>Warning Alarm</h3>
+
+                    <p>Warns operators about dangerous bin conditions.</p>
+
+                    <p>Reported State:</p>
+
+                    <strong id="alarm-state">Unknown</strong>
+
+                    <div class="control-buttons">
+
+                        <button
+                            type="button"
+                            data-device="alarm"
+                            data-command="on">
+                            Activate Alarm
+                        </button>
+
+                        <button
+                            type="button"
+                            data-device="alarm"
+                            data-command="off">
+                            Deactivate Alarm
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- BIN LOCK -->
+
+                <article class="content-card">
+
+                    <h3>Bin Lock</h3>
+
+                    <p>Prevents additional waste deposits when the bin is overweight.</p>
+
+                    <p>Reported State:</p>
+
+                    <strong id="lock-state">Unknown</strong>
+
+                    <div class="control-buttons">
+
+                        <button
+                            type="button"
+                            data-device="lock"
+                            data-command="lock">
+                            Lock Bin
+                        </button>
+
+                        <button
+                            type="button"
+                            data-device="lock"
+                            data-command="unlock">
+                            Unlock Bin
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- LID MOTOR -->
+
+                <article class="content-card">
+
+                    <h3>Lid Motor</h3>
+
+                    <p>Controls the opening and closing of the bin lid.</p>
+
+                    <p>Reported State:</p>
+
+                    <strong id="lid-state">Unknown</strong>
+
+                    <div class="control-buttons">
+
+                        <button
+                            type="button"
+                            data-device="lid"
+                            data-command="open">
+                            Open Lid
+                        </button>
+
+                        <button
+                            type="button"
+                            data-device="lid"
+                            data-command="close">
+                            Close Lid
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- COMMAND FEEDBACK -->
+
+        <section class="dashboard-section">
+
+            <h2>Command Feedback</h2>
+
+            <article class="content-card">
+
+                <p>Selected Bin:</p>
+                <strong id="feedback-bin">BIN-01</strong>
+
+                <p>Last Command:</p>
+                <strong id="last-command">None</strong>
+
+                <p>Command Result:</p>
+                <p id="command-result" role="status" aria-live="polite">
+                    No command has been sent.
+                </p>
+
+                <p>Reported Device State:</p>
+                <p id="reported-state">
+                    Waiting for device report.
+                </p>
+
+                <p id="control-error"
+                   class="error-message"
+                   role="alert">
+                </p>
+
+            </article>
+
+        </section>
+
+
+        <!-- IMPORTANT INFORMATION -->
+
+        <section class="content-card">
+
+            <h2>Important Information</h2>
+
+            <ul>
+                <li>Commands must be authorised.</li>
+                <li>A command acknowledgement does not confirm device execution.</li>
+                <li>Wait for the device to report its updated state.</li>
+                <li>Display an error if the device does not respond.</li>
+            </ul>
+
+        </section>
+
+
+        <footer class="footer">
+            <p>WasteTrack | IoT Scenario 04</p>
+            <p>Device Control</p>
+        </footer>
+
+    </main>
+
+
+    <script type="module" src="/scripts/control.js"></script>
+
+</body>
+</html>
