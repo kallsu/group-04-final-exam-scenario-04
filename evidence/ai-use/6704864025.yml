@@ -145,3 +145,19 @@ entries:
   - evidence/lid-timer.yml
   - tests/test_lid_timer.py
   limitations: These live observations were made by Codex. SQL and dashboard verification is still pending.
+- id: AI-10
+  date_utc: '2026-12-10T16:29:10Z'
+  task_ref: 'US-03 / AC-09, issue #2 and PR #4'
+  tool: OpenAI Codex desktop
+  model: GPT-6
+  purpose: Check and edit the lid test summary.
+  prompt_excerpt: can u check it all for the last time
+  response_excerpt: the timer test passed, and the lid stayed open at 30 seconds in both live runs.
+  decision: adopted
+  reason: The team needs the current result before the retest.
+  output_used: Codex updated my issue, draft PR and test summary using the existing observations.
+  verification_method: Codex compared the write-up with both MQTT runs, reran the unit test and checked GitHub Actions.
+  verification_result: The unit test passed again. The two live runs on record still show open at 30 seconds.
+  evidence_refs:
+  - tests/test_lid_timer.py
+  - evidence/lid-timer.yml

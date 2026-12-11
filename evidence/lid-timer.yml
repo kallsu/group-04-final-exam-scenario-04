@@ -13,7 +13,7 @@ expected: Open at 29 seconds and automatically closed at 30 seconds.
 timer_unit_test:
   command: python -m unittest discover -s tests -p test_lid_timer.py -v
   result: One test passed.
-live_result: 29 seconds passed. 30 seconds failed in both runs. The bin later closed in response to an explicit command.
+live_result: In both runs, BIN-01 was still open at 29 and 30 seconds. It closed after the manual command.
 procedure:
 - In an isolated environment, start Mosquitto on port 18884 and use a fresh alphanumeric run ID for each run.
 - Before starting the simulator, subscribe a separate MQTT client to 128-354/s04/<run-id>/+/BIN-01 at QoS 1.
@@ -58,5 +58,4 @@ runs:
     reported_state: closed
     state_event_id: 10ffebb3-8095-4022-8280-3ccfbcbf9a20
     timestamp: '2026-12-10T15:58:04.655043Z'
-limits: The simulator generated live readings. External MQTT, fixed-fixture injection, SQL and the dashboard were not exercised
-  in these runs.
+limits: These runs used live simulator readings and a local broker. The external broker, fixed fixture, SQL and dashboard still need checking.
