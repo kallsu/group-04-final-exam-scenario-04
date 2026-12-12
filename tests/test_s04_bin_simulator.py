@@ -65,7 +65,32 @@ class TestSmartBin(unittest.TestCase):
 
 
 class TestBinMQTT(unittest.TestCase):
+    
+    def test_auto_lid_closure(self):
+        m = BinMQTT("lidtest01")
+        b = m.bins["BIN-01"]
 
+        b.open_lid(0)
+
+        m.check_lid_timers(29)
+        self.assertEqual(b.lid_status, "open")
+
+        m.check_lid_timers(30)
+        self.assertEqual(b.lid_status, "closed")
+        self.assertIsNone(b.lid_opened_at)
+
+    def test_lid_fixture_x08(self):
+        m = BinMQTT("lidtest02")
+        load_fixture(m, "S04-X08")
+
+        b = m.bins["BIN-01"]
+
+        self.assertEqual(b.lid_status, "open")
+        self.assertGreaterEqual(b.lid_open_duration(), 30)
+
+        m.check_lid_timers()
+
+        self.assertEqual(b.lid_status, "closed")
     def setUp(self):
         self.simulator = BinMQTT("unittest01")
 

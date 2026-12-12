@@ -62,7 +62,13 @@ class BinMQTT:
     def state_topic(self, device_id):
         return f"{self.topic_root}/state/{device_id}"
 
-
+    def check_lid_timers(self, now=None):
+        with self._lock:
+            for device_id, smart_bin in self.bins.items():
+                if smart_bin.lid_closure_due(now):
+                    smart_bin.close_lid()
+                    print(f"[AUTO CLOSE] {device_id}: Lid closed")
+                    
     def generate_telemetry(self, device_id):
         with self._lock:
             return self._generate_telemetry(device_id)

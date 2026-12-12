@@ -35,8 +35,12 @@ def load_fixture(simulator, fixture_id):
 
     payload = fixture["payload"]
     device_id = payload["device_id"]
-    field = payload["sensor_field"]
-    value = payload["value"]
+    if "lid_status" in payload:
+        field = "lid_status"
+        value = payload["lid_status"]
+    else:
+        field = payload["sensor_field"]
+        value = payload["value"]
 
     with simulator._lock:
         smart_bin = simulator.bins[device_id]
@@ -52,10 +56,8 @@ def load_fixture(simulator, fixture_id):
 
         elif field == "lid_status":
             if value == "open":
-                duration = payload.get("open_duration_s", 0)
-                smart_bin.open_lid(
-                    time.monotonic() - duration
-                )
+                duration = float(payload.get("open_duration_s", 0))
+                smart_bin.open_lid(time.monotonic() - duration)
             elif value == "closed":
                 smart_bin.close_lid()
             else:
@@ -147,6 +149,8 @@ def main():
         print("[CONNECTED] MQTT broker")
 
         while True:
+            simulator.check_lid_timers()
+
             for device_id in simulator.bins:
                 simulator.publish_telemetry(device_id)
 
