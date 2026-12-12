@@ -27,3 +27,87 @@ List bounds are limit 1–100 and offset 0–10000. UUIDs and query keys are val
 The fictional fixture matrix is in the parent README. A1 (`lesson11-peter-granted`) reads Peter Parker's ordinary and sensitive records; A2 (`lesson11-peter-basic`) reads the same ordinary record but is denied the sensitive note; A3 (`lesson11-bruce-granted`) reads Bruce Wayne's records. These fixed credentials are public teaching values: anyone can impersonate the corresponding fixture actor. They are not production authentication. Fixture names and invented accommodation notes are not real personal data.
 
 Each protected decision requires one committed audit write before a response releases data. Audit rows contain actor when resolved, action, opaque resource ID, decision/reason, UTC time and correlation ID, but not names, home details, note contents, credentials, bodies or raw exceptions. Audit failure fails closed with 503, including when a scoped query already returned data. The API has no audit-read route. Browser matrix and direct request examples are in the parent README.
+
+## S04 bin commands (US-02)
+
+`POST /api/v1/s04/bins/{device_id}/commands` with body `{"command": "compact"}` asks a synthetic bin to act. The four commands are `compact`, `activate alarm`, `lock deposits` and `close lid` (the fixture names, spaces included). The endpoint requires `Authorization: Bearer <demo-credential>`, and the role is resolved on the server from the credential's SHA-256 digest. A role or other field in the request body never grants access.
+
+| Synthetic credential | Role | Result |
+| --- | --- | --- |
+| `s04-demo-operator` | operator | may issue commands |
+| `s04-demo-viewer` | viewer | 403 `forbidden` |
+
+These are public teaching values for synthetic bins, not production authentication. They identify a role, not a person.
+
+The server checks the latest processed reading for each field the rule needs (`latest_bin_state(device_id, sensor_field)`) before accepting:
+
+| Command | Rule (all readings at most 60 s old, expected unit) |
+| --- | --- |
+| `compact` | `fill_level` ≥ 85 % and `bin_weight` < 100 kg |
+| `activate alarm` | `bin_temperature` > 60 deg C |
+| `lock deposits` | `bin_weight` ≥ 100 kg |
+| `close lid` | `lid_status` is `open` |
+
+Responses: `202 {"command_id": "<uuid>", "state": "pending"}` once the command is recorded (`create_command`) and the broker acknowledges it. `400` is returned for an unknown command or body, `401` for a missing or invalid credential (with `WWW-Authenticate: Bearer`) and `403` when the caller is not an operator. `409` means `rule_not_met`, `stale_reading` or `no_reading`. `503` covers a database failure or an unacknowledged publication. A 202 means the command was accepted, not that it took effect: the bin reports its effect separately on the state topic, carrying the same `command_id` (see US-05 below).
+
+The command is published as QoS 1 UTF-8 JSON `{"event_id": "<command_id>", "run_id", "device_id", "command"}` to `128-354/s04/{run_id}/command/{device_id}` with client ID `s04-{run_id}-backend`. Settings:
+
+| Variable | Default | Assessed run |
+| --- | --- | --- |
+| `S04_MQTT_HOST` | `public-broker` (local Compose broker) | `test.mosquitto.org` |
+| `S04_MQTT_PORT` | `1883` | `1883` |
+| `S04_RUN_ID` | `synthetic-run-01` | a fresh synthetic ID per run (letters, digits, `_`, `-`) |
+
+Example (S04-X22) against the local stack:
+
+```sh
+curl -i -X POST http://localhost:18000/api/v1/s04/bins/BIN-01/commands \
+  -H 'Authorization: Bearer s04-demo-operator' -H 'Content-Type: application/json' \
+  -d '{"command": "compact"}'
+```
+
+## S04 reported command state (US-05)
+
+The backend uses the same S04 MQTT connection and settings to subscribe to `128-354/s04/{run_id}/state/+` at QoS 1. Each bin reports a command's result as UTF-8 JSON on `128-354/s04/{run_id}/state/{device_id}`:
+
+```json
+{"event_id": "s04-state-01", "run_id": "synthetic-run-01", "device_id": "BIN-01",
+ "command_id": "<command_id from the 202>", "reported_state": "on",
+ "effect": {"sensor_field": "fill_level", "from": 90, "to": 65, "unit": "%"}}
+```
+
+`command_id`, `device_id` (must equal the topic's bin) and `reported_state` (lower-case, such as `on`, `locked` or `closed`) are required. Other fields are accepted but not stored. The backend records the report with `mark_command_reported(command_id, reported_state, reported_at)`, using its own receive time as `reported_at`. It ignores these reports, logging each without stopping the subscription:
+
+- malformed or non-UTF-8 JSON, and missing or invalid fields
+- retained messages
+- an unknown command ID, or another bin's command
+- a command that is already observed
+- a report arriving 10 s or more after `requested_at`
+
+`GET /api/v1/s04/bins/{device_id}/commands/{command_id}` returns `command_id`, `command`, `state`, `reported_state` and `reported_at`. `state` is `observed` once a report is recorded, `timed_out` when no report arrived within 10 s of `requested_at`, and `pending` otherwise. The timeout is worked out when the command is read and is never stored. `reported_state` and `reported_at` are `null` unless the state is `observed`. An unknown command ID, or a command belonging to another bin, returns `404 not_found`. A malformed command ID returns `400` and a database failure `503`. Like the other telemetry reads, this endpoint needs no credential.
+
+The updated process value (fill level 65 %) reaches SQL and the browser as ordinary telemetry with its own event ID. The `effect` field in the report is not the source of truth.
+
+## S04 run-scoped reset
+
+`POST /api/v1/s04/runs/{run_id}/reset` deletes the S04 rows of one synthetic run and nothing else. Other runs and Lesson 11 data are kept. The endpoint uses the same rules as the S04 commands:
+
+- **Credentials:** `Authorization: Bearer s04-demo-operator` is required. A missing or invalid credential returns `401` with `WWW-Authenticate: Bearer`, and `s04-demo-viewer` returns `403 forbidden`. Credentials are checked before `run_id`.
+- **`run_id`:** 1–64 letters, digits, `-` or `_`. Anything else returns `400 invalid_request`, and nothing is deleted.
+- **Deletion:** the backend calls the repository's `reset_run(run_id)` with exactly the `run_id` from the path. That function deletes the run's rows from every S04 table in one transaction.
+- **Database failure:** returns the usual safe `503 service_unavailable`.
+
+Reset the synthetic run against the local stack:
+
+```sh
+curl -i -X POST http://localhost:18000/api/v1/s04/runs/synthetic-run-01/reset \
+  -H 'Authorization: Bearer s04-demo-operator'
+```
+
+A successful reset returns `200` with the deleted row count per table, for example:
+
+```json
+{"run_id": "synthetic-run-01", "deleted": {"raw_events": 3, "telemetry_events": 3, "s04_commands": 1}}
+```
+
+The table names and counts come from `reset_run`. A second reset of the same run returns zero counts. Before re-running a fixture, run the read-only raw and SQL event-ID queries to check that the run's event IDs are absent. For the assessed run, replace `synthetic-run-01` with that run's fresh ID.

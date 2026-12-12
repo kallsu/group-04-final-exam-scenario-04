@@ -1,0 +1,61 @@
+{
+  "architecture": "Gateway carries device events to ingestion, PostgreSQL and the dashboard.",
+  "requirements": [
+    {
+      "id": "US-01",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-02",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-03",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-04",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-05",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-06",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "US-07",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    }
+  ],
+  "baseline_differences": "Lesson 11 starter simulates connected-home sensors, manual AC/fan commands, SQL telemetry and browser views. Extend its pattern to a reusable bin model with fill, temperature, weight and lid controls, timed closure, alerts and collection records; no physical compactor or route service is required.",
+  "startup_refs": [
+    "README.md",
+    "compose.yaml"
+  ],
+  "responsible_data_handling": "Use synthetic bin and collection IDs without household or worker identities; role-limit controls and retain only needed collection history.",
+  "limitations": "This example does not report a completed prototype."
+}
