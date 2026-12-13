@@ -25,12 +25,15 @@
     {
       "id": "F-03",
       "student_id": "6704864025",
-      "trigger": "S04-X25: Publish invalid numeric field",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
+      "trigger": "US-06 / AC-15. Publish S04-X25 for BIN-01 with fill_level set to the string 'invalid', then send a valid 90% control with a fresh ID on the same topic.",
+      "observed": "A separate MQTT subscriber received both messages. Neither ID reached typed storage, the raw table was missing and no numeric rejection was recorded. The branch returned a generic 404 for both IDs.",
+      "diagnosis": "Ingestion subscribes to my-house/gw/out and expects home sensor envelopes. Missing rows cannot establish that the bin value was rejected. The backend from main also lacks a working get_reading adapter.",
+      "rerun_outcome": "AC-15 failed again on a fresh local stack. The valid reading was still absent. A separate comparison with the backend from main returned HTTP 500 for both IDs. Retest after S04 ingestion, storage and event lookup are connected.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "fixtures/scenario-cases.yml",
+        "tests/test_s04_f03.py",
+        "tests/compose.f03.yml",
+        "tests/observations/f03.yml"
       ]
     },
     {

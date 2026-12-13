@@ -93,7 +93,7 @@ entries:
   verification_result: GitHub stopped while importing the simulator. My 29- and 30-second assertions did not run in that job.
   evidence_refs:
   - tests/test_lid_timer.py
-  - .github/workflows/check-project.yml
+  - GITHUB-ACTIONS.md
 - id: AI-07
   date_utc: '2026-12-10T11:53:52Z'
   task_ref: 'US-03 / AC-09, issue #2'
@@ -142,7 +142,7 @@ entries:
   verification_result: The bin reported open at both times in both runs. A later explicit command produced a closed state
     report.
   evidence_refs:
-  - evidence/lid-timer.yml
+  - tests/observations/lid-timer.yml
   - tests/test_lid_timer.py
   limitations: These live observations were made by Codex. SQL and dashboard verification is still pending.
 - id: AI-10
@@ -160,4 +160,27 @@ entries:
   verification_result: The unit test passed again. The two live runs on record still show open at 30 seconds.
   evidence_refs:
   - tests/test_lid_timer.py
-  - evidence/lid-timer.yml
+  - tests/observations/lid-timer.yml
+- id: AI-11
+  date_utc: '2026-12-12T17:30:08Z'
+  task_ref: 'US-06 / AC-15, F-03, S04-C25 / S04-R25 / S04-X25'
+  tool: OpenAI Codex desktop
+  model: GPT-6
+  purpose: Prepare the invalid fill-level test and capture actual local observations.
+  prompt_excerpt: ok work on that
+  response_excerpt: The broker delivered both messages, but the ingestion service didn’t process either one.
+  decision: adopted
+  reason: A valid reading after X25 distinguishes a rejected field from a disconnected ingestion service.
+  output_used: Codex added the test, isolated Compose setup and observation record to the local working tree.
+  verification_method: >
+    Codex observed both messages independently, checked service health, queried PostgreSQL
+    and the event API, repeated with a fresh database and compared the backend from main.
+  verification_result: >
+    The fixture checks passed. The live case failed. No numeric rejection or valid control
+    was recorded. The branch returned generic 404 responses and the main backend returned 500.
+  limitations: Codex ran the local checks. Personal review, external MQTT and successful recovery remain pending.
+  evidence_refs:
+  - tests/test_s04_f03.py
+  - tests/compose.f03.yml
+  - tests/observations/f03.yml
+  - evidence/debugging.yml

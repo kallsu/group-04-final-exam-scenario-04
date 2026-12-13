@@ -1,0 +1,98 @@
+case: F-03
+story: US-06
+acceptance_criterion: AC-15
+case_id: S04-C25
+requirement_id: S04-R25
+outcome: failed
+observer: OpenAI Codex at Joseph-Siam's request
+branch: test/lid-timer
+application_commit: "4f8d24615d0d6d4725e7d977ff083c0a2472af3b"
+comparison_backend_commit: "19509c047493135a70176a42e0c321107f6be414"
+scope: >
+  Local Mosquitto, ingestion, PostgreSQL 18.6 and FastAPI in an isolated Docker
+  network. The first two runs below used the branch application. A third run
+  replaced only the backend source with the code from main. The test and
+  Compose file were local additions. No public broker or team database was used.
+expected: >
+  Ingestion rejects the nonnumeric fill_level with a field-specific reason.
+  The invalid ID stays absent from both raw and typed storage. Afterward,
+  a valid reading on the same topic reaches both tables and the event API.
+inputs:
+  device_id: BIN-01
+  sensor_field: fill_level
+  unit: "%"
+  invalid:
+    fixture: S04-X25
+    event_id: s04-failure-03
+    value: "invalid"
+  control:
+    derived_from: S04-X20
+    value: 90
+    event_id_policy: A fresh UUID for each control, in the same run as the invalid reading.
+procedure:
+  - Start a new Compose project with an empty, temporary database and verify health.
+  - Check both IDs before sending. Use a separate MQTT observer at QoS 1.
+  - Publish X25, wait up to five seconds for a new rejection and inspect both stores and the API.
+  - Publish the valid control, wait up to five seconds for storage and check both IDs again.
+  - Remove only this disposable stack and repeat with a fresh database and run ID.
+reproduction:
+  start: docker compose -p f03-local -f tests/compose.f03.yml up --build --exit-code-from check
+  cleanup: docker compose -p f03-local -f tests/compose.f03.yml down
+  local_run_details: >
+    Codex reused the installed dependency images with the indicated source
+    snapshots mounted read-only. The start command above builds from the
+    checkout instead. Use a fresh project name if f03-local is in use.
+observed_in_all_runs:
+  broker_delivery: Both payloads matched the independent observer's readings.
+  health: API and database health checks passed before and after publication.
+  subscribed_ingestion_topic: my-house/gw/out
+  raw_table: "raw_telemetry_events unavailable. No raw row count can be asserted."
+  invalid_typed_rows_before_after_and_after_control: [0, 0, 0]
+  control_typed_rows_before_and_after: [0, 0]
+  numeric_rejection_for_this_run_and_event: false
+  structured_not_found: false
+  recovery_proven: false
+runs:
+  - attempt: branch
+    run_id: "3cfd84b77b894c2d96a9bcb3ea88399b"
+    topic: 128-354/s04/3cfd84b77b894c2d96a9bcb3ea88399b/telemetry/BIN-01
+    invalid_received_utc: "2026-12-12T17:28:32.073830Z"
+    control_received_utc: "2026-12-12T17:28:37.119150Z"
+    control_event_id: "bfc41849-d0aa-4390-8988-9ca7359c5d70"
+    invalid_http_before_and_after_control: [404, 404]
+    control_http: 404
+  - attempt: clean_rerun
+    run_id: "9196123956c84a22b23f09517b5dad29"
+    topic: 128-354/s04/9196123956c84a22b23f09517b5dad29/telemetry/BIN-01
+    invalid_received_utc: "2026-12-12T17:29:58.284798Z"
+    control_received_utc: "2026-12-12T17:30:03.393197Z"
+    control_event_id: "2978d4fd-e000-49ed-8ef9-066dfe30b539"
+    invalid_http_before_and_after_control: [404, 404]
+    control_http: 404
+  - attempt: main_backend_comparison
+    run_id: "9a458cbcdbec4f258125945c2500c8ad"
+    topic: 128-354/s04/9a458cbcdbec4f258125945c2500c8ad/telemetry/BIN-01
+    invalid_received_utc: "2026-12-12T17:28:52.472869Z"
+    control_received_utc: "2026-12-12T17:28:57.989101Z"
+    control_event_id: "d63ff90f-44e7-46a8-b484-69cd31f64a8b"
+    invalid_http_before_and_after_control: [500, 500]
+    control_http: 500
+diagnosis:
+  ingestion: >
+    The subscriber still listens for home telemetry. The S04 messages reached
+    the broker but no matching rejection was recorded. A separate direct call
+    to the branch subscriber with X25 and X20 rejected both with "Expected a
+    telemetry envelope" and lost the text IDs. This does not test fill_level.
+  branch_api: The event route is absent. A generic 404 cannot prove rejection.
+  comparison_api: The event route on main returned 500 because TelemetryRepository lacks get_reading.
+next_check: >
+  Subscribe to scoped S04 telemetry, validate the numeric field before any
+  raw write, retain the event and run IDs in the rejection trace, and connect
+  storage to the API. Rerun the same test after those changes.
+evidence_refs:
+  - tests/test_s04_f03.py
+  - tests/compose.f03.yml
+  - fixtures/scenario-cases.yml
+  - ingestion/subscriber.py
+  - ingestion/event_transformer.py
+  - database/init.sql
