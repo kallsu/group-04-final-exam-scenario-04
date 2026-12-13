@@ -3,7 +3,7 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "I was responsible for the S04 backend. Claude Code wrote most of the code and tests, and I ran the work around it. I set up the stack, traced a t1 reading from the API to SQL, and set up the group roster and evidence files in #3 and the group ID in #12. I agreed with our database member to store commands, bin state, alerts and collections in SQL and sent her the repository functions my endpoints needed. Before each PR I checked the changed files with git diff --stat. When compose.yaml changed, I confirmed it only added three S04 settings to the backend block, and when demo_identity.py changed, I reran the personal access and stack contract tests. I opened and merged pull requests #5 to #9 and #14.",
+      "reflection": "I was responsible for the S04 backend. Claude Code wrote most of the code and tests, and I ran the work around it. I set up the stack, traced a t1 reading from the API to SQL, and set up the group roster and evidence files in #3 and the group ID in #12. I agreed with our database member to store commands, bin state, alerts and collections in SQL and sent her the repository functions my endpoints needed. Before each PR I checked the changed files with git diff --stat. When compose.yaml changed, I confirmed it only added three S04 settings to the backend block, and when demo_identity.py changed, I reran the personal access and stack contract tests. I opened pull requests #5 to #9 and #14, and merged #14.",
       "evidence_refs": [
         "backend-api/app/routes/telemetry_routes.py",
         "backend-api/app/routes/bin_command_routes.py",
@@ -39,7 +39,7 @@
     },
     {
       "topic": "AI verification",
-      "reflection": "The checks caught mistakes in the AI's work. Its first freshness rule refused a supplied fixture, and it first put another member's student ID in my evidence. Both were fixed. Claude helped draft this reflection, and I checked it against my PRs and records.",
+      "reflection": "The checks caught mistakes in the AI's work. Its first freshness rule refused a supplied fixture, and it first gave me another member's student ID for my evidence file. Both were fixed. Claude helped draft this reflection, and I checked it against my PRs and records.",
       "evidence_refs": [
         "evidence/ai-use/6704864018.yml",
         "group.yml"
