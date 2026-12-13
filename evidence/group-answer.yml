@@ -3,16 +3,22 @@
   "requirements": [
     {
       "id": "US-01",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "The backend serves one reading by its source event ID (GET /api/v1/s04/events/{event_id}) and the newest fill, temperature, weight and lid readings of both bins (GET /api/v1/s04/bins). Every value keeps its event ID, unit and time. The dashboard does not read these endpoints yet.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "backend-api/app/routes/telemetry_routes.py",
+        "backend-api/app/routes/bin_overview_routes.py",
+        "tests/test_s04_read_api.py",
+        "tests/test_s04_bin_overview.py"
       ]
     },
     {
       "id": "US-02",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "An operator can send compact, activate alarm, lock deposits or close lid with POST /api/v1/s04/bins/{device_id}/commands. The backend checks the role (401 or 403), then the newest readings against the safety limits, and refuses with 409 when a rule fails or the reading is older than 60 s. Accepted commands are stored and published with QoS 1.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "backend-api/app/entities/bin_command.py",
+        "backend-api/app/services/bin_command_service.py",
+        "backend-api/app/data/bin_command_mqtt.py",
+        "tests/test_s04_bin_commands.py"
       ]
     },
     {
@@ -24,23 +30,33 @@
     },
     {
       "id": "US-04",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "The backend works out the full, hot, heavy and lid-open alerts from the newest readings. An operator records a collection with a synthetic ID such as COL-01. This resets the fill level to 0 % and clears the alerts until a later reading arrives. A repeated ID returns 409. No worker or household identity is stored.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "backend-api/app/entities/bin_overview.py",
+        "backend-api/app/services/bin_overview_service.py",
+        "backend-api/app/data/telemetry_repository.py",
+        "tests/test_s04_bin_overview.py",
+        "tests/test_s04_repository_integration.py"
       ]
     },
     {
       "id": "US-05",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "Each bin reports its result on its own MQTT state topic. The backend matches the report to the command ID and shows the command as pending, observed, refused or timed_out after 10 s. The command and the reported state are stored separately.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "backend-api/app/services/bin_command_service.py",
+        "backend-api/app/routes/bin_command_routes.py",
+        "gateway/bin_mqtt.py",
+        "tests/test_s04_command_state.py"
       ]
     },
     {
       "id": "US-06",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "Trace records show where an event stopped, and /api/v1/traces accepts S04 event IDs. A database outage returns a safe 503, and the same event is readable after restart (F-04). An operator can reset one synthetic run without touching other data. Results for each failure case are in debugging.yml.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "evidence/debugging.yml",
+        "tests/observations/f04.yml",
+        "tests/test_s04_database_failure.py",
+        "tests/test_s04_run_reset.py"
       ]
     },
     {

@@ -1,0 +1,74 @@
+case: F-04
+story: US-06
+acceptance_criterion: AC-16
+case_id: S04-C26
+requirement_id: S04-R26
+fixture: S04-X26
+outcome: passed
+observer: Claude Code at Creyvc's request
+application_source: "848b2d0cc95f9b80412ed36ab6d3dbac66171e7e"
+expected: >
+  API returns safe HTTP 503 without internal details; after restart, the
+  same event is readable.
+environment: >
+  Separate local Compose project built from main, with an empty PostgreSQL
+  18.6 database and the local Mosquitto broker. The public broker and the
+  dashboard were not used.
+inputs:
+  topic: 128-354/s04/synthetic-run-01/telemetry/BIN-01
+  qos: 1
+  event_id: s04-failure-04
+  device_id: BIN-01
+  sensor_field: fill_level
+  value: 90
+  unit: "%"
+reproduction:
+  start: |
+    export LESSON11_MQTT_PORT=21883 LESSON11_API_PORT=28000 LESSON11_WEB_PORT=28080
+    docker compose -p s04f04 up -d --build --wait postgres public-broker ingestion backend
+  publish: |
+    python3 -c "import json; print(json.dumps(next(f['payload'] for f in json.load(open('fixtures/scenario-cases.yml'))['fixtures'] if f['id']=='S04-X26')))" | docker compose -p s04f04 exec -T public-broker mosquitto_pub -q 1 -t 128-354/s04/synthetic-run-01/telemetry/BIN-01 -s
+  read: curl -i http://127.0.0.1:28000/api/v1/s04/events/s04-failure-04
+  outage: docker compose -p s04f04 stop postgres
+  recovery: docker compose -p s04f04 up -d --wait postgres
+  reset: "curl -X POST http://127.0.0.1:28000/api/v1/s04/runs/synthetic-run-01/reset -H 'Authorization: Bearer s04-demo-operator'"
+  cleanup: docker compose -p s04f04 down --volumes
+checks_in_both_runs:
+  before_publish: {raw_rows: 0, sql_rows: 0, http: 404}
+  mqtt: An independent subscriber received the fixture payload unchanged.
+  stored: {raw_rows: 1, sql_rows: 1, http: 200}
+  during_outage:
+    http: 503
+    body: {error: {code: service_unavailable, message: Telemetry data is temporarily unavailable.}}
+    same_503_from:
+      - GET /api/v1/health
+      - GET /api/v1/s04/bins/BIN-01/latest
+      - GET /api/v1/s04/bins
+      - GET /api/v1/s04/bins/BIN-01
+      - GET /api/v1/s04/alerts
+      - GET /api/v1/s04/collections
+      - POST /api/v1/s04/bins/BIN-01/commands
+      - GET /api/v1/s04/bins/BIN-01/commands/{command_id}
+      - POST /api/v1/s04/bins/BIN-01/collections
+      - POST /api/v1/s04/runs/synthetic-run-01/reset
+    services: PostgreSQL exited. Backend, ingestion and broker stayed up.
+    backend_log: "ERROR:root:Database request failed: OperationalError"
+    commands_or_collections_written: 0
+  after_restart:
+    http: 200
+    same_event_id_value_and_received_at: true
+    raw_rows: 1
+    sql_rows: 1
+    backend_restarts: 0
+    new_reading_stored: true
+runs:
+  - received_utc: "2026-12-13T12:30:43.018350Z"
+    outage_read_utc: "2026-12-13T12:30:45.529267Z"
+    recovered_read_utc: "2026-12-13T12:30:54.524358Z"
+  - received_utc: "2026-12-13T12:31:00.700594Z"
+    outage_read_utc: "2026-12-13T12:31:03.186649Z"
+    recovered_read_utc: "2026-12-13T12:31:12.202512Z"
+limitation: >
+  A reading sent during each outage was not stored (0 raw and 0 SQL rows).
+  The ingestion log shows raw_write_failed (PoolTimeout) for s04-outage-1, and the
+  reading was not retried.

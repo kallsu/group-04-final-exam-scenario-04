@@ -42,12 +42,15 @@
     {
       "id": "F-04",
       "student_id": "6704864018",
-      "trigger": "S04-X26: Stop SQL read or inject read failure",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
+      "trigger": "S04-X26: Published s04-failure-04 (BIN-01 fill_level 90 %) with QoS 1 to 128-354/s04/synthetic-run-01/telemetry/BIN-01 on a separate local stack, then stopped PostgreSQL with docker compose stop postgres and read the event again. An independent mosquitto_sub client saw the message.",
+      "observed": "Before the outage: 1 raw row, 1 SQL row, and GET /api/v1/s04/events/s04-failure-04 returned 200. During the outage: HTTP 503 with only code service_unavailable and the message 'Telemetry data is temporarily unavailable.' The nine other S04 endpoint calls and /api/v1/health returned the same 503. The backend stayed up, and its log showed only 'Database request failed: OperationalError'.",
+      "diagnosis": "The backend opens its database connection per request, so the read raised psycopg.OperationalError. One handler in application.py turns every psycopg error into the same safe 503 and logs only the error type. The stored event was not affected because the database volume was kept. A new reading sent during the outage was lost: ingestion recorded raw_write_failed in its log and does not retry.",
+      "rerun_outcome": "PostgreSQL was started again without restarting the backend. The same event returned 200 with the same ID, value 90, unit % and received_at, and a new reading was stored. The run was then reset to zero rows and the same fixture was repeated with the same results. Claude Code ran both rounds at the student's request.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "fixtures/scenario-cases.yml",
+        "tests/observations/f04.yml",
+        "tests/test_s04_database_failure.py",
+        "backend-api/app/application.py"
       ]
     }
   ]
