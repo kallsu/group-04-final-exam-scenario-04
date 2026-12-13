@@ -1,23 +1,35 @@
-{
-  "student_id": "6704864025",
-  "reflections": [
-    {
-      "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    },
-    {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    }
-  ],
-  "ai_entry_ids": [
-    "AI-01"
-  ],
-  "integrity_confirmation": true
-}
+student_id: "6704864025"
+reflections:
+  - topic: Testing the bin lid timer (AC-09)
+    reflection: >
+      My first test showed that the timer expired at 30 seconds. The early
+      MQTT readings showed that the lid stayed open. That difference taught
+      me to check the device state as well as the timer. After the simulator
+      fix, both runs showed an open lid at 29 seconds and a closed lid at 30.
+    evidence_refs:
+      - tests/test_lid_timer.py
+      - tests/observations/lid-timer.yml
+
+  - topic: Checking invalid fill levels (F-03)
+    reflection: >
+      At first, neither reading reached the database. I needed a valid
+      reading on the same topic to tell whether ingestion was working.
+      In the repeat tests, the trace identified the invalid fill level.
+      The next reading, 90%, appeared once in each table, and the API
+      returned the same event ID.
+    evidence_refs:
+      - tests/test_s04_f03.py
+      - tests/observations/f03.yml
+
+  - topic: Code review and verification
+    reflection: >
+      I used AI to understand the code and to help write and check the tests.
+      I checked the timer results in my terminal against the 30-second
+      requirement in AC-09.
+    evidence_refs:
+      - SCENARIO.md
+      - tests/test_lid_timer.py
+      - evidence/ai-use/6704864025.yml
+
+ai_entry_ids: [AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10, AI-11, AI-12, AI-13]
+integrity_confirmation: true

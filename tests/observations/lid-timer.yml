@@ -1,0 +1,139 @@
+story: US-03
+acceptance_criterion: AC-09
+case: S04-C08
+requirement: S04-R08
+related_fixture: S04-X08
+device_id: BIN-01
+observer: OpenAI Codex at Joseph-Siam's request
+branch: test/lid-timer
+main_with_ingestion: "64e933d47297d3611e0911c395d608ffc1d90fb6"
+simulator: "d6869f750e4eb870daf5b72f4a8a6419685dce15"
+result: >
+  Both runs reported open at the 29-second check and closed at the
+  30-second check without a close command. Loading X08 separately
+  also resulted in a closed lid on the first timer check.
+procedure:
+  - Use the isolated Compose setup and browser instructions in tests/observations/f03.yml.
+  - Start the real BinMQTT gateway on local Mosquitto. Open BIN-01 and use its monotonic start time.
+  - Call check_lid_timers at 29 and 30 seconds. Read the device status and publish telemetry each time.
+  - Load S04-X08 using the fixture loader. Verify the lid has been open for at least 30 seconds, check the timer and publish again.
+  - Match an independent QoS 1 observation to each published lid reading. Allow five seconds for storage.
+  - Compare each source event ID, value and status in PostgreSQL and the browser through the frontend proxy.
+observed:
+  mqtt_topic: 128-354/s04/<run_id>/telemetry/BIN-01
+  duration_s: The open reading reported 29. Both closed readings reset open_duration_s to 0.
+  source_ids: >
+    The X08 input ID is s04-rule-08. Loading the fixture sets the initial
+    device state. The simulator generates a new event ID for each published
+    reading, including the closed state after X08.
+  storage: >
+    Each ID had one matching raw payload and one typed lid_status row
+    with the recorded text value, unit enum and status accepted.
+  browser: >
+    The browser displayed the same six IDs, values and accepted statuses
+    at /api/v1/s04/events/<event_id> through the project frontend (HTTP 200).
+    The first 30-second event also showed database_inserted succeeded on /traces.html.
+  limits: >
+    These checks used a local broker and the event API in a browser.
+    The waste dashboard still needs a separate visual check. The simulator
+    closes on the next poll, so a longer polling interval can delay the report.
+runs:
+  - run_id: "42fe2204f58d4f08b650c627b5ce7cb4"
+    samples:
+      - elapsed_s: 29.0521
+        value: open
+        event_id: "ea1f0c98-cbd9-402c-aa0b-b054ec21dce9"
+        observed_utc: "2026-12-13T11:08:57.481016Z"
+        trace_id: "7ed4faf2-defe-499f-927d-b343a91ef925"
+      - elapsed_s: 30.0001
+        value: closed
+        event_id: "a30a7b73-e553-41cf-8aad-4e1231fc5483"
+        observed_utc: "2026-12-13T11:08:58.359135Z"
+        trace_id: "f8600257-560c-40e7-8fa5-89dc5505a5dc"
+      - fixture: S04-X08
+        value: closed
+        event_id: "f3377d8a-5e02-4d39-a04b-3eaf609d4b72"
+        observed_utc: "2026-12-13T11:08:58.377127Z"
+        trace_id: "58cb95fa-3a66-47ed-9cba-bd5e0253f87a"
+  - run_id: "6539c290391d47758e0e917c25cb4c0d"
+    samples:
+      - elapsed_s: 29.041
+        value: open
+        event_id: "e01bfe27-7bd6-4956-8826-5738328ecdf3"
+        observed_utc: "2026-12-13T11:08:57.449289Z"
+        trace_id: "08559975-dbfa-4c16-b51b-f7a45a4eba88"
+      - elapsed_s: 30.0001
+        value: closed
+        event_id: "e8fa413b-1c23-4155-8699-dc4d76412c79"
+        observed_utc: "2026-12-13T11:08:58.369980Z"
+        trace_id: "7278726b-7d12-4fbb-abff-0e2530f6323b"
+      - fixture: S04-X08
+        value: closed
+        event_id: "8066477c-a501-4027-8af5-9b9c096831e0"
+        observed_utc: "2026-12-13T11:08:58.380708Z"
+        trace_id: "7690cf55-a76a-4161-907f-209c50b51983"
+fresh_build_check:
+  run_id: "2c8b406414044c5ab2818e42fa814e7c"
+  scope: Independent rerun using the project Dockerfiles, MQTT, PostgreSQL and HTTP without browser inspection.
+  samples:
+    - {elapsed_s: 29.0003, value: open, event_id: "1ae1e9b2-e428-4b39-93aa-9393582e7f94"}
+    - {elapsed_s: 30.0035, value: closed, event_id: "d892dd35-710f-477c-a7a5-779e828178d0"}
+    - {fixture: S04-X08, value: closed, event_id: "7a0caf32-7af1-4480-92d6-d5c259e67d30"}
+evidence_refs:
+  - tests/test_lid_timer.py
+  - tests/test_s04_f03.py
+  - tests/observations/f03.yml
+  - fixtures/scenario-cases.yml
+earlier_results:
+  tested_commit: fc34aa18770f2cde63340244ff22efbf69ec5c23
+  simulator_source: NyiWunna at a7b03b0
+  environment: Local Mosquitto inside the isolated course simulator image, Python 3.14.7
+  expected: Open at 29 seconds and automatically closed at 30 seconds.
+  timer_unit_test:
+    command: python -m unittest discover -s tests -p test_lid_timer.py -v
+    result: One test passed.
+  live_result: In both runs, BIN-01 was still open at 29 and 30 seconds. It closed after the manual command.
+  procedure:
+  - In an isolated environment, start Mosquitto on port 18884 and use a fresh alphanumeric run ID for each run.
+  - Before starting the simulator, subscribe a separate MQTT client to 128-354/s04/<run-id>/+/BIN-01 at QoS 1.
+  - Run python -m tools.bin_simulator --local --scenario open --interval 0.25 --run-id <run-id>.
+  - Leave the lid open. On the telemetry topic, record the lid_status value, source event ID and timestamp at 29 and 30 seconds.
+  - After 31 seconds, publish an explicit close lid command for BIN-01 as a separate control. Match its command_id to the device’s
+    state report.
+  runs:
+  - run_id: 83259dc2f796412ca297f3a5d290be62
+    telemetry_topic: 128-354/s04/83259dc2f796412ca297f3a5d290be62/telemetry/BIN-01
+    samples:
+    - seconds_open: 29
+      observed: open
+      event_id: c1b6054e-6303-4ecd-9216-02012ec8bd6b
+      timestamp: '2026-12-10T15:57:08.792020Z'
+    - seconds_open: 30
+      observed: open
+      event_id: a9bfe8ae-023e-4aa5-bed1-3378b99fb321
+      timestamp: '2026-12-10T15:57:09.821157Z'
+    commands_observed_before_manual_check: 0
+    state_reports_observed_before_manual_check: 0
+    manual_close:
+      command_id: 2fc0559a-c2ed-4139-a74c-71be243f7103
+      reported_state: closed
+      state_event_id: 613babbf-b328-4555-892c-7decf7dbf07d
+      timestamp: '2026-12-10T15:57:10.899125Z'
+  - run_id: 1257f08b497a44489a4db6b37b025fd2
+    telemetry_topic: 128-354/s04/1257f08b497a44489a4db6b37b025fd2/telemetry/BIN-01
+    samples:
+    - seconds_open: 29
+      observed: open
+      event_id: 577aa75d-fa30-49b5-9fbe-0f171885d846
+      timestamp: '2026-12-10T15:58:02.529373Z'
+    - seconds_open: 30
+      observed: open
+      event_id: 87b32981-68be-4d50-a0ee-1a260877fafb
+      timestamp: '2026-12-10T15:58:03.557639Z'
+    commands_observed_before_manual_check: 0
+    state_reports_observed_before_manual_check: 0
+    manual_close:
+      command_id: 0e8221c9-db87-4996-89c0-82fdcad91609
+      reported_state: closed
+      state_event_id: 10ffebb3-8095-4022-8280-3ccfbcbf9a20
+      timestamp: '2026-12-10T15:58:04.655043Z'

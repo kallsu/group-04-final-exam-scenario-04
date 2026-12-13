@@ -1,0 +1,111 @@
+case: F-03
+story: US-06
+acceptance_criterion: AC-15
+case_id: S04-C25
+requirement_id: S04-R25
+outcome: passed
+observer: OpenAI Codex at Joseph-Siam's request
+branch: test/lid-timer
+application_sources:
+  main_with_ingestion: "64e933d47297d3611e0911c395d608ffc1d90fb6"
+  simulator: "d6869f750e4eb870daf5b72f4a8a6419685dce15"
+  scope: >
+    Local integration preview using the merged ingestion, database and API
+    from main with the simulator from PR 10. The two runs below used local
+    dependency images with these sources mounted read-only, a private
+    Mosquitto broker and a separate temporary PostgreSQL 18.6 database per run.
+previous_failure: >
+  The earlier home telemetry subscriber missed both messages. An empty
+  database could not distinguish rejection from a disconnected subscriber.
+  See tests/observations/f03.yml at cd834c2c84ccbbb234a796f3c39c372310b93ed8.
+expected: >
+  Ingestion rejects the nonnumeric fill_level with a field-specific reason.
+  The invalid ID stays absent from both raw and typed storage. Afterward,
+  a valid reading on the same topic reaches both tables and the event API.
+inputs:
+  device_id: BIN-01
+  sensor_field: fill_level
+  unit: "%"
+  invalid:
+    fixture: S04-X25
+    event_id: s04-failure-03
+    value: "invalid"
+  control:
+    derived_from: S04-X20
+    value: 90
+    event_id_policy: A fresh UUID for each control, in the same run as the invalid reading.
+procedure:
+  - Use the same fresh S04_RUN_ID for ingestion, backend and test. Start from database/init.sql.
+  - Check health and query both IDs using a read-only connection before publishing.
+  - Wait for a separate subscriber on 128-354/s04/<run_id>/telemetry/BIN-01 at QoS 1.
+  - Publish X25. Allow five seconds for a new message_rejected trace for this run, BIN-01 and event ID.
+  - Check both tables and the event API. Publish the valid control without restarting ingestion.
+  - Allow five seconds for storage, verify both IDs again and recheck health.
+  - Tear down only this temporary project. Repeat with another empty database and run ID.
+reproduction:
+  checkout: >
+    Use a checkout with both application revisions and these tests. While
+    PR 10 is pending, the following exports a combined tree from the PR 4
+    branch without changing its history. Use the integrated checkout once merged.
+  preview_from_pr4: |
+    preview=$(mktemp -d)
+    tree=$(git merge-tree --write-tree HEAD 64e933d47297d3611e0911c395d608ffc1d90fb6) &&
+      git archive "$tree" | tar -xf - -C "$preview" && cd "$preview"
+  run_with_browser: |
+    export S04_RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
+    docker compose -p "f03-$S04_RUN_ID" -f tests/compose.f03.yml --profile browser up --build --wait postgres public-broker ingestion backend frontend
+    docker compose -p "f03-$S04_RUN_ID" -f tests/compose.f03.yml run --rm --build --no-deps check
+    docker compose -p "f03-$S04_RUN_ID" -f tests/compose.f03.yml --profile browser port frontend 80
+  browser: >
+    Before cleanup, open /api/v1/s04/events/<event_id> at the printed HTTP
+    address. Filter /traces.html by rejection trace ID. Use the IDs printed
+    by the current run or the ingestion logs, since the database is temporary.
+  cleanup: docker compose -p "f03-$S04_RUN_ID" -f tests/compose.f03.yml --profile browser down
+checks_in_both_runs:
+  mqtt: Independent client received both payloads unchanged at QoS 1, with retain disabled.
+  health: API and database reported ok before and after. Ingestion stayed up.
+  invalid:
+    stage: message_rejected
+    outcome: rejected
+    reason: fill_level requires a finite number
+    raw_and_typed_counts_before: [0, 0]
+    raw_and_typed_counts_after: [0, 0]
+    raw_and_typed_counts_after_control: [0, 0]
+    http_before_and_after_control: [404, 404]
+    error: {code: not_found, message: No reading has this event ID.}
+  control:
+    raw_and_typed_counts_before: [0, 0]
+    raw_and_typed_counts_after: [1, 1]
+    raw_payload_matched: true
+    numeric_value: 90
+    unit: "%"
+    status: accepted
+    http: 200
+  browser: >
+    The event API showed the safe not_found error for X25 and the correct
+    event ID, 90% and accepted status for each control. In the first run,
+    the Traces page also showed mqtt_received and the numeric rejection.
+runs:
+  - run_id: "42fe2204f58d4f08b650c627b5ce7cb4"
+    invalid_received_utc: "2026-12-13T11:08:26.538663Z"
+    rejection_trace_id: "27d8909e-76f9-4873-93b2-af183a2c7e1a"
+    control_received_utc: "2026-12-13T11:08:27.546457Z"
+    control_event_id: "be5b9515-e174-46e9-ac66-212fdfc9bde1"
+    control_trace_id: "6f546bcc-cdb3-46f6-a816-8264827f57c8"
+  - run_id: "6539c290391d47758e0e917c25cb4c0d"
+    invalid_received_utc: "2026-12-13T11:08:26.579331Z"
+    rejection_trace_id: "8700837e-7bac-4573-88e3-7e3984c34f70"
+    control_received_utc: "2026-12-13T11:08:27.526427Z"
+    control_event_id: "abd46172-ff6d-41ff-9e3c-5876cb241cff"
+    control_trace_id: "5de61c72-87e9-4607-bca6-dc1f07a7b7e4"
+fresh_build_check:
+  run_id: "2c8b406414044c5ab2818e42fa814e7c"
+  control_event_id: "0631289b-95c0-4813-8889-7144053c1cf1"
+  result: All five checks passed using the project Dockerfiles and default test profile.
+evidence_refs:
+  - tests/test_s04_f03.py
+  - tests/compose.f03.yml
+  - fixtures/scenario-cases.yml
+  - ingestion/subscriber.py
+  - ingestion/event_transformer.py
+  - database/init.sql
