@@ -50,11 +50,12 @@ class FakeRepository:
             raise self.error
         return self.commands.get(command_id)
 
-    def mark_command_reported(self, command_id, reported_state, reported_at):
+    def mark_command_reported(self, command_id, reported_state, reported_at, refused=False):
         self.marked.append((command_id, reported_state, reported_at))
         command = self.commands[command_id]
         if command["state"] == "pending":  # mirrors UPDATE ... WHERE state = 'pending'
-            command.update(state="observed", reported_state=reported_state, reported_at=reported_at)
+            command.update(state="observed", reported_state=reported_state, reported_at=reported_at,
+                           reason_code="device_refused" if refused else None)
 
 
 class FakeConnection:
@@ -122,6 +123,16 @@ class CommandStateTests(unittest.TestCase):
         self.assertEqual(response.json(), dict(command_id=command_id, command="compact", state="observed",
                                                reported_state="on", reported_at="2026-11-25T12:01:03Z"))
 
+    def test_command_the_bin_refused_is_not_shown_as_observed(self):
+        # The simulator still reports "on" from an earlier run when it refuses a command.
+        refused, done = self.compact(), self.compact()
+        self.deliver({**self.report(refused), "success": False})
+        self.deliver({**self.report(done), "success": True})
+        body = self.status(refused).json()
+        self.assertEqual((body["state"], body["reported_state"]), ("refused", "on"))
+        self.assertIsNotNone(body["reported_at"])
+        self.assertEqual(self.status(done).json()["state"], "observed")
+
     def test_wrong_or_already_handled_command_id_is_ignored(self):
         command_id = self.compact()
         self.deliver(self.report(str(uuid4())))  # unknown command ID
@@ -140,7 +151,7 @@ class CommandStateTests(unittest.TestCase):
                         {k: v for k, v in valid.items() if k != "command_id"},
                         {**valid, "command_id": "not-a-uuid"}, {**valid, "command_id": 7},
                         {**valid, "device_id": "BIN-02"}, {**valid, "reported_state": 1},
-                        {**valid, "reported_state": "ON!!"}):
+                        {**valid, "reported_state": "ON!!"}, {**valid, "success": "no"}):
             with self.subTest(payload=payload):
                 self.deliver(payload)
         self.deliver(valid, retain=True)  # retained replay is not a live report

@@ -56,10 +56,15 @@ def check_rule(command, readings, now, max_age):
         reading = readings.get(field)
         if reading is None:
             raise BinCommandError(409, "no_reading", f"No {field} reading is available for this bin.")
+        # Age counts from when the server stored the reading, so a replayed fixture
+        # with a fixed past timestamp is usable while it is the newest reading.
         observed_at = reading["observed_at"]
-        if getattr(observed_at, "tzinfo", None) is None or not -FUTURE_TOLERANCE <= now - observed_at <= max_age:
+        received_at = reading.get("received_at") or observed_at
+        if received_at.tzinfo is None or observed_at.tzinfo is None or now - received_at > max_age:
             raise BinCommandError(409, "stale_reading",
                                   f"The latest {field} reading is older than {int(max_age.total_seconds())} s.")
+        if max(observed_at, received_at) - now > FUTURE_TOLERANCE:
+            raise BinCommandError(409, "stale_reading", f"The latest {field} reading is dated in the future.")
         if reading["unit"] != unit or not test(reading["value"]):
             raise BinCommandError(409, "rule_not_met", f"Refused: {command} requires {condition}.")
         basis.append(reading["event_id"])
@@ -73,10 +78,11 @@ REPORTED_STATE = re.compile(r"[a-z][a-z0-9 _-]{0,31}")
 
 
 def state_report(topic_device_id, payload):
-    """Validate a device state report; return (command_id, reported_state) or raise ValueError.
+    """Validate a device state report; return (command_id, reported_state, refused) or raise ValueError.
 
     Required: command_id (UUID), device_id (must match the topic) and
-    reported_state. Other fields, such as the simulated effect, are ignored.
+    reported_state. Optional: success, where false means the bin refused the
+    command. Other fields, such as the simulated effect, are ignored.
     """
     if type(payload) is not dict:
         raise ValueError("State report must be a JSON object.")
@@ -85,11 +91,14 @@ def state_report(topic_device_id, payload):
     command_id, reported_state = payload.get("command_id"), payload.get("reported_state")
     if type(command_id) is not str or type(reported_state) is not str or not REPORTED_STATE.fullmatch(reported_state):
         raise ValueError("State report needs command_id and reported_state.")
-    return str(UUID(command_id)), reported_state
+    success = payload.get("success", True)
+    if type(success) is not bool:
+        raise ValueError("State report success must be true or false.")
+    return str(UUID(command_id)), reported_state, not success
 
 
 def command_status(command, now):
-    """Effective state: observed once reported, timed_out 10 s after requested_at, else pending."""
+    """Effective state: observed or refused once reported, timed_out 10 s after requested_at, else pending."""
     if command["state"] == "observed":
-        return "observed"
+        return "refused" if command.get("reason_code") == "device_refused" else "observed"
     return "timed_out" if now - command["requested_at"] >= COMMAND_TIMEOUT else "pending"

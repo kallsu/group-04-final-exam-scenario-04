@@ -22,6 +22,8 @@ from app.routes.personal_access_routes import PersonalAccessRoutes, ProtectedAcc
 from app.data.bin_command_mqtt import BinCommandMqtt
 from app.services.bin_command_service import BinCommandService
 from app.routes.bin_command_routes import BinCommandRoutes
+from app.services.bin_overview_service import BinOverviewService
+from app.routes.bin_overview_routes import BinOverviewRoutes
 
 
 class Application:
@@ -45,6 +47,7 @@ class Application:
         self._upgrade_personal_schema = repository is None or personal_repository is not None or personal_service is not None
         self.bin_command_service = bin_command_service or BinCommandService(self.service.repository,
             bin_command_transport if bin_command_transport is not None else BinCommandMqtt())
+        self.bin_overview_service = BinOverviewService(self.service.repository, self.bin_command_service.transport.run_id)
         self._start_s04_mqtt = repository is None or bin_command_transport is not None or bin_command_service is not None
         self.app = FastAPI(title="IoT Telemetry API", openapi_url="/api/openapi.json", docs_url="/api/doc", redoc_url=None, swagger_ui_oauth2_redirect_url=None, lifespan=self.lifespan)
         self.app.include_router(self.routes.router)
@@ -52,6 +55,7 @@ class Application:
         self.app.include_router(ActuatorRoutes(self.actuator_service).router)
         self.app.include_router(PersonalAccessRoutes(self.personal_service).router)
         self.app.include_router(BinCommandRoutes(self.bin_command_service).router)
+        self.app.include_router(BinOverviewRoutes(self.bin_overview_service, self.bin_command_service.authorise).router)
         self.app.add_middleware(ProtectedAccessBoundary, service=self.personal_service)
         self.app.openapi = self.openapi
         # Register instance methods as exception handlers at the composition root.
