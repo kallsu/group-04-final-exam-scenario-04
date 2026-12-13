@@ -7,8 +7,10 @@ from uuid import uuid4
 class MessageTrace:
     """Carry the identity and ordered stages of one received MQTT packet."""
 
-    def __init__(self, event_id, trace_id, device_id, raw_event):
+    def __init__(self, event_id, trace_id, device_id, raw_event, run_id=None):
         self.event_id = event_id
+        # Set only for S04 messages; the worker uses it to choose the S04 path.
+        self.run_id = run_id
         self.trace_id = trace_id or uuid4()
         self.device_id = device_id
         self.raw_event = raw_event
@@ -20,7 +22,7 @@ class MessageTrace:
     def record(self, store, stage, outcome, *, worker_name=None, duration_ms=None, error=None):
         """Append and log a stage, attempting durable storage independently."""
         occurred_at = datetime.now(timezone.utc)
-        row = dict(trace_id=self.trace_id, event_id=self.event_id, stage=stage,
+        row = dict(trace_id=self.trace_id, event_id=self.event_id, run_id=self.run_id, stage=stage,
                    outcome=outcome, occurred_at=occurred_at, device_id=self.device_id,
                    worker_name=worker_name, duration_ms=duration_ms,
                    error_type=type(error).__name__ if error else None,

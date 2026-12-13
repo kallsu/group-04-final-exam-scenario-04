@@ -3,20 +3,67 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic scenario telemetry payload",
-      "response_excerpt": "Use a numeric value",
+      "date_utc": "2026-12-10T10:30:00Z",
+      "task_ref": "S04 project setup, W2",
+      "tool": "Gemini",
+      "model": "Gemini 4 Hydrogen",
+      "purpose": "Understand the S04 scenario, the project structure and my own code (10-13 Dec)",
+      "prompt_excerpt": "Summary: asked what scenario 4 requires, what the IoT Support document is for, which default devices are not needed, how the parts depend on each other, and to explain my database and ingestion code line by line.",
+      "response_excerpt": "Summary: explained the bin sensors, actuators and user stories; that the support document is a context prompt for AI tools; that only bin devices are needed; the data flow MQTT to ingestion to SQL to API to dashboard; and that W2 (ingestion and raw storage) is linked to my failure case F-02.",
+      "decision": "adopted",
+      "reason": "I needed to understand the scenario and my code to build it.",
+      "output_used": "My understanding of the scenario, the architecture and my own code; no files.",
+      "verification_method": "Checked the explanations against SCENARIO.md",
+      "verification_result": "The bin metrics, units, thresholds and the W2 to F-02 link matched fixtures/scenario-cases.yml.",
+      "evidence_refs": ["SCENARIO.md", "fixtures/scenario-cases.yml"]
+    },
+    {
+      "id": "AI-02",
+      "date_utc": "2026-12-13T05:45:00Z",
+      "task_ref": "F-02, S04-X24",
+      "tool": "Gemini",
+      "model": "Gemini 4 Hydrogen",
+      "purpose": "Plan and record the F-02 SQL write-failure test",
+      "prompt_excerpt": "Summary: asked for the steps to run F-02 and help writing the debugging entry from my results.",
+      "response_excerpt": "Summary: switch the fault on, publish s04-failure-02, query raw, SQL and trace rows, switch the fault off, publish the fresh event, then clear only the synthetic run.",
+      "decision": "adopted",
+      "reason": "The steps follow the S04-X24 fixture and the scenario's inspect and rerun instructions.",
+      "output_used": "F-02 entry in evidence/debugging.yml",
+      "verification_method": "Ran every step myself and compared each result with the S04-X24 expected values.",
+      "verification_result": "Failed event: raw 1, SQL 0, database_write_failed recorded, API 404. Fresh event: raw and SQL present with 90, %, accepted.",
+      "evidence_refs": ["evidence/debugging.yml", "fixtures/scenario-cases.yml"]
+    },
+    {
+      "id": "AI-03",
+      "date_utc": "2026-12-10T11:00:00Z",
+      "task_ref": "Repository workflow",
+      "tool": "Gemini",
+      "model": "Gemini 4 Hydrogen",
+      "purpose": "Git, Docker and PowerShell help (10-13 Dec)",
+      "prompt_excerpt": "Summary: asked for Git commands to branch, commit, push and merge; how to read teammates' branches without merging them; and how to fix Docker and PowerShell errors.",
+      "response_excerpt": "Summary: commands for branches, commits, pushes and merging main into my branch; read-only git log, git diff and git show; fixes for Docker Desktop not running, an un-rebuilt backend container, PowerShell JSON quoting and the merge conflict in telemetry_repository_port.py.",
+      "decision": "adopted",
+      "reason": "I am not yet confident with Git and wanted to avoid changing other people's branches.",
+      "output_used": "Commands I ran in my own terminal; no files.",
+      "verification_method": "Checked each step with git status, git branch and docker compose logs.",
+      "verification_result": "My branches pushed without changing main; the merge finished with no unmerged paths; all containers were healthy after rebuilding.",
+      "evidence_refs": ["compose.yaml"]
+    },
+    {
+      "id": "AI-04",
+      "date_utc": "2026-12-13T06:00:00Z",
+      "task_ref": "Code comments and written evidence",
+      "tool": "Gemini",
+      "model": "Gemini 4 Hydrogen",
+      "purpose": "Code comments, wording fixes and drafts of written evidence",
+      "prompt_excerpt": "Summary: asked for comments in my code, clearer wording, and drafts of my AI record.",
+      "response_excerpt": "Summary: added comments explaining why each change exists (with AC and fixture IDs), and drafted this AI record and short team messages from my notes.",
       "decision": "adapted",
-      "reason": "Aligned the payload with the S04-X20 fixture",
-      "output_used": "Synthetic temperature fixture",
-      "verification_method": "Compare the suggested fields with S04-X20",
-      "verification_result": "Synthetic example result",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
+      "reason": "I reviewed each draft, removed parts that did not fit and changed wording to match what I did.",
+      "output_used": "Comments in my code files, this AI record",
+      "verification_method": "Read every comment and drafted line against my own commands, outputs and memory of the work.",
+      "verification_result": "Kept only statements I could confirm from my own terminal output.",
+      "evidence_refs": ["evidence/ai-use/6804860013.yml"]
     }
   ]
 }

@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from queue import Queue
 from threading import Thread
 from time import monotonic
@@ -41,7 +42,8 @@ class IngestionApplication:
         queue = Queue()
         # A single pool is shared by all subscriber and transformer threads.
         with ConnectionPool(database_url, min_size=1, max_size=max(4, subscribers + workers), timeout=5) as pool:
-            store, transformer = Database(pool), EventTransformer()
+            store = Database(pool, fail_write_event_id=os.getenv("S04_FAIL_SQL_WRITE_ONCE") or None)
+            transformer = EventTransformer()
             for index in range(workers):
                 Thread(target=Worker(queue, store, transformer).run, name=f"transformer-{index + 1}", daemon=True).start()
             threads = []
@@ -53,6 +55,19 @@ class IngestionApplication:
                     # Disconnect normally releases loop_forever. Daemon mode is
                     # a fallback if an unavailable broker delays its shutdown.
                     thread = Thread(target=subscriber.run, name=f"subscriber-{index + 1}", daemon=True)
+                    thread.start()
+                    threads.append(thread)
+                # S04: one more subscriber for the scoped bin telemetry topic,
+                # only when a run ID is configured (compose sets one).
+                s04_run_id = os.getenv("S04_RUN_ID")
+                if s04_run_id:
+                    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", s04_run_id):
+                        raise RuntimeError("S04_RUN_ID must be 1-64 letters, digits, '_' or '-'")
+                    s04 = Subscriber(os.getenv("S04_MQTT_HOST", "public-broker"),
+                                     self.positive_int("S04_MQTT_PORT", 1883),
+                                     queue, store, transformer, 1, 1, s04_run_id=s04_run_id)
+                    clients.append(s04.client)
+                    thread = Thread(target=s04.run, name="subscriber-s04", daemon=True)
                     thread.start()
                     threads.append(thread)
                 for thread in threads:

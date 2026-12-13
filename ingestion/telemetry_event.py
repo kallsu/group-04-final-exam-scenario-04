@@ -9,7 +9,8 @@ from uuid import UUID
 class TelemetryEvent:
     """A transformed sensor reading, independent of its ingestion trace."""
 
-    event_id: UUID
+    # UUID for Lesson 11 Gateway envelopes; text such as "s04-trace-01" for S04.
+    event_id: UUID | str
     device_id: str
     metric: str
     observed_at: datetime
@@ -18,3 +19,6 @@ class TelemetryEvent:
     unit: str | None
     raw_event: dict[str, Any]
     received_at: datetime | None = None
+    # S04: run scope for resets, and the lid_status enum ("open"/"closed").
+    run_id: str | None = None
+    text_value: str | None = None
