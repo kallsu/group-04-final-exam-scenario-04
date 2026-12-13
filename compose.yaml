@@ -95,6 +95,12 @@ services:
       MQTT_HOST: public-broker
       MQTT_PORT: "1883"
       DATABASE_URL: postgresql://telemetry:telemetry@postgres:5432/telemetry
+      # S04 bin telemetry; the assessed run sets test.mosquitto.org and a fresh run ID.
+      S04_MQTT_HOST: ${S04_MQTT_HOST:-public-broker}
+      S04_MQTT_PORT: ${S04_MQTT_PORT:-1883}
+      S04_RUN_ID: ${S04_RUN_ID:-synthetic-run-01}
+      # F-02 only: the event ID whose typed SQL write fails once (e.g. s04-failure-02).
+      S04_FAIL_SQL_WRITE_ONCE: ${S04_FAIL_SQL_WRITE_ONCE:-}
     depends_on:
       public-broker:
         condition: service_healthy

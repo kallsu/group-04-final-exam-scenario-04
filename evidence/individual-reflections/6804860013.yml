@@ -3,21 +3,24 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "I was responsible for the database. I designed the S04 schema (bins, raw and typed readings, commands, state reports, collections and alerts) and wrote the database functions that ingestion and the backend use. The database is the base of the project: every other part reads from it or writes to it, so it has to match what the backend expects. I communicated with the backend teammate about what needed to be stored, and when they asked for commands, bin state, alerts and collections to be kept in the database, I added them. After the backend was merged into main, I merged main into my branch and updated my schema and functions to match the backend's design. I also checked all my teammates' branches without merging them. I found that no one was working on ingestion, so I took it over, because it mainly writes into my database. I also noticed that two teammates' branches contained different versions of the same simulator files and would clash, and I told them how to fix it and suggested a merge order. Finally, I ran my failure case F-02 (SQL write failure) and recorded the results.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "database/init.sql",
+        "backend-api/app/data/telemetry_repository.py",
+        "ingestion/worker.py",
+        "evidence/debugging.yml"
       ]
     },
     {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "topic": "Challenges",
+      "reflection": "The first challenge was that we split the work by layer, so my database was built before I knew exactly what the backend needed. When the backend was finished, its design was different from my tables, so I had to update my schema and write the functions it was already calling. The second challenge was that ingestion, the part that connects the simulator to the database, was not assigned to anyone. I only found this by checking every branch, and I took it over because it depends directly on my database. The third challenge was Git. I was not confident with branches at the start, and with many branches and limited time I was careful not to break anyone's work. I learned to merge main into my own branch, fix a merge conflict and read other branches without merging them, and I left merging into main to my teammates after review.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "backend-api/app/entities/telemetry_repository_port.py",
+        "ingestion/subscriber.py",
+        "database/init.sql"
       ]
     }
   ],
-  "ai_entry_ids": [
-    "AI-01"
-  ],
+  "ai_entry_ids": ["AI-01", "AI-02", "AI-03", "AI-04"],
   "integrity_confirmation": true
 }
