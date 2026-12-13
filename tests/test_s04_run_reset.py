@@ -21,7 +21,7 @@ class FakeRepository:
     def __init__(self, error=None):
         self.error, self.calls = error, []
         self.rows = {table: [{"run_id": "synthetic-run-01"}] * n + [{"run_id": "synthetic-run-02"}] * 2
-                     for table, n in (("raw_events", 3), ("telemetry_events", 3), ("s04_commands", 1))}
+                     for table, n in (("raw_telemetry_events", 3), ("telemetry_events", 3), ("actuator_commands", 1))}
 
     def reset_run(self, run_id):
         self.calls.append(run_id)
@@ -85,10 +85,10 @@ class S04RunResetTests(unittest.TestCase):
         response = self.client.post(URL.format("synthetic-run-01"), headers=OPERATOR)
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json(), {"run_id": "synthetic-run-01", "deleted": {
-            "raw_events": 3, "telemetry_events": 3, "s04_commands": 1}})
+            "raw_telemetry_events": 3, "telemetry_events": 3, "actuator_commands": 1}})
         # Resetting again is harmless and reports zero rows.
         again = self.client.post(URL.format("synthetic-run-01"), headers=OPERATOR).json()
-        self.assertEqual(again["deleted"], {"raw_events": 0, "telemetry_events": 0, "s04_commands": 0})
+        self.assertEqual(again["deleted"], {"raw_telemetry_events": 0, "telemetry_events": 0, "actuator_commands": 0})
 
     def test_only_requested_run_id_is_passed_to_reset_run(self):
         self.client.post(URL.format("synthetic-run-01"), headers=OPERATOR)
@@ -101,11 +101,11 @@ class S04RunResetTests(unittest.TestCase):
         self.assertEqual(self.repository.calls, ["synthetic-run-01", "a" * 64, "Run_02-b"])
 
     def test_database_error_reaches_safe_503_handler(self):
-        repository = FakeRepository(error=psycopg.OperationalError('host "db-internal.invalid" DELETE FROM raw_events'))
+        repository = FakeRepository(error=psycopg.OperationalError('host "db-internal.invalid" DELETE FROM raw_telemetry_events'))
         with self.assertLogs(level="ERROR"):
             response = self.make_client(repository).post(URL.format("synthetic-run-01"), headers=OPERATOR)
         self.assert_error(response, 503, "service_unavailable")
-        for leak in ("db-internal.invalid", "DELETE", "raw_events", "OperationalError"):
+        for leak in ("db-internal.invalid", "DELETE", "raw_telemetry_events", "OperationalError"):
             self.assertNotIn(leak, response.text)
 
     def test_openapi_documents_reset(self):

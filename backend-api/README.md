@@ -12,7 +12,7 @@ The registration table starts empty. `GET /api/v1/devices/catalogue` provides su
 
 `GET /api/v1/actuators` reports command and observed status. `POST /api/v1/actuators/{device_id}/commands` accepts `{"command":"set_power","value":true}` or `false` for a registered actuator. A `202` indicates publication accepted, not application; use observed status/freshness. Actuators report every five seconds; status is stale after fifteen seconds or disconnection, and commands time out after ten seconds without a matching report. Environment feedback retries every two seconds with a two-second timeout. There are no automatic control rules.
 
-Telemetry remains read-only at `/api/v1/telemetry` and `/api/v1/telemetry/latest`; `/api/v1/traces` exposes ingestion traces and `/api/v1/health` reports health. Existing synthetic telemetry, traces, registration and control APIs remain public in this local demo and do not join personal records or expose access audits. Existing ingestion database failures are traced and not retried/replayed.
+Telemetry remains read-only at `/api/v1/telemetry` and `/api/v1/telemetry/latest`; `/api/v1/traces` exposes ingestion traces and `/api/v1/health` reports health. All three telemetry and trace reads accept S04 values too: for example `/api/v1/traces?event_id=s04-trace-01` or `/api/v1/telemetry?metric=fill_level&start=2026-11-25T00:00:00Z`. Telemetry history covers only the last five minutes unless `start` is given, so fixtures with fixed timestamps need it. Existing synthetic telemetry, traces, registration and control APIs remain public in this local demo and do not join personal records or expose access audits. Existing ingestion database failures are traced and not retried/replayed.
 
 ## Personal and sensitive records
 
@@ -41,12 +41,14 @@ These are public teaching values for synthetic bins, not production authenticati
 
 The server checks the latest processed reading for each field the rule needs (`latest_bin_state(device_id, sensor_field)`) before accepting:
 
-| Command | Rule (all readings at most 60 s old, expected unit) |
+| Command | Rule (all readings received at most 60 s ago, expected unit) |
 | --- | --- |
 | `compact` | `fill_level` ≥ 85 % and `bin_weight` < 100 kg |
 | `activate alarm` | `bin_temperature` > 60 deg C |
 | `lock deposits` | `bin_weight` ≥ 100 kg |
 | `close lid` | `lid_status` is `open` |
+
+The newest reading is chosen by its device time (`observed_at`), but its age counts from when the server stored it (`received_at`). This lets the supplied fixtures, which carry fixed timestamps, trigger their commands. The trade-off is that a reading delivered late still counts as fresh when no newer one exists. A reading dated more than 5 s in the future is refused. When a `fill_level` event also carries `weight_kg`, as S04-X01 does, that weight is used unless a newer `bin_weight` reading exists. After a collection, the fill level counts as 0 % until the next reading arrives.
 
 Responses: `202 {"command_id": "<uuid>", "state": "pending"}` once the command is recorded (`create_command`) and the broker acknowledges it. `400` is returned for an unknown command or body, `401` for a missing or invalid credential (with `WWW-Authenticate: Bearer`) and `403` when the caller is not an operator. `409` means `rule_not_met`, `stale_reading` or `no_reading`. `503` covers a database failure or an unacknowledged publication. A 202 means the command was accepted, not that it took effect: the bin reports its effect separately on the state topic, carrying the same `command_id` (see US-05 below).
 
@@ -76,7 +78,7 @@ The backend uses the same S04 MQTT connection and settings to subscribe to `128-
  "effect": {"sensor_field": "fill_level", "from": 90, "to": 65, "unit": "%"}}
 ```
 
-`command_id`, `device_id` (must equal the topic's bin) and `reported_state` (lower-case, such as `on`, `locked` or `closed`) are required. Other fields are accepted but not stored. The backend records the report with `mark_command_reported(command_id, reported_state, reported_at)`, using its own receive time as `reported_at`. It ignores these reports, logging each without stopping the subscription:
+`command_id`, `device_id` (must equal the topic's bin) and `reported_state` (lower-case, such as `on`, `locked` or `closed`) are required. `success` is optional: `false` means the bin refused the command, and the backend stores the reason code `device_refused`. Other fields are accepted but not stored. The backend records the report with `mark_command_reported(command_id, reported_state, reported_at)`, using its own receive time as `reported_at`. It ignores these reports, logging each without stopping the subscription:
 
 - malformed or non-UTF-8 JSON, and missing or invalid fields
 - retained messages
@@ -84,9 +86,40 @@ The backend uses the same S04 MQTT connection and settings to subscribe to `128-
 - a command that is already observed
 - a report arriving 10 s or more after `requested_at`
 
-`GET /api/v1/s04/bins/{device_id}/commands/{command_id}` returns `command_id`, `command`, `state`, `reported_state` and `reported_at`. `state` is `observed` once a report is recorded, `timed_out` when no report arrived within 10 s of `requested_at`, and `pending` otherwise. The timeout is worked out when the command is read and is never stored. `reported_state` and `reported_at` are `null` unless the state is `observed`. An unknown command ID, or a command belonging to another bin, returns `404 not_found`. A malformed command ID returns `400` and a database failure `503`. Like the other telemetry reads, this endpoint needs no credential.
+`GET /api/v1/s04/bins/{device_id}/commands/{command_id}` returns `command_id`, `command`, `state`, `reported_state` and `reported_at`. `state` is `observed` once a report is recorded, `refused` when that report had `success: false`, `timed_out` when no report arrived within 10 s of `requested_at`, and `pending` otherwise. The timeout is worked out when the command is read and is never stored. `reported_state` and `reported_at` are `null` unless the state is `observed` or `refused`. An unknown command ID, or a command belonging to another bin, returns `404 not_found`. A malformed command ID returns `400` and a database failure `503`. Like the other telemetry reads, this endpoint needs no credential.
 
 The updated process value (fill level 65 %) reaches SQL and the browser as ordinary telemetry with its own event ID. The `effect` field in the report is not the source of truth.
+
+## S04 bin overview, alerts and collections (US-01, US-04)
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/s04/bins` | every bin: newest readings, thresholds, reported actuator states, open alerts, last collection |
+| `GET /api/v1/s04/bins/{device_id}` | the same for one bin, or `404 not_found` |
+| `GET /api/v1/s04/alerts` | open alerts of every bin |
+| `GET /api/v1/s04/collections?device_id=BIN-01&limit=50` | recorded collections, newest first (limit 1–100) |
+| `POST /api/v1/s04/bins/{device_id}/collections` | records a collection (operator only) |
+
+Each reading keeps its source `event_id`. A sensor that has not reported is `null`.
+
+Alerts are worked out from the newest readings and the bin's thresholds when they are read. They are not stored, so a duplicate event cannot raise a second alert and the `bin_alerts` table stays empty.
+
+| Alert | Raised when |
+| --- | --- |
+| `full` | fill level ≥ 85 % |
+| `hot` | temperature > 60 deg C |
+| `heavy` | weight ≥ 100 kg |
+| `lid_open` | lid open for 30 s or longer, from the device's `open_duration_s` or the receive times |
+
+Recording a collection resets the fill level to 0 % and clears the bin's alerts until a later reading arrives. The original readings stay in SQL unchanged. The body takes a synthetic `collection_id` (`COL-` and at least two digits) and an optional `source_event_id`; the server supplies the fill before collection. No worker or household identity is accepted.
+
+```sh
+curl -i -X POST http://localhost:18000/api/v1/s04/bins/BIN-01/collections \
+  -H 'Authorization: Bearer s04-demo-operator' -H 'Content-Type: application/json' \
+  -d '{"collection_id": "COL-01", "source_event_id": "s04-rule-09"}'
+```
+
+A new collection returns `201` with the record and `alerts_cleared`. A repeated `collection_id` returns `409 duplicate_collection` and changes nothing. Other errors match the S04 commands: `400`, `401`, `403`, `404` and `503`.
 
 ## S04 run-scoped reset
 
@@ -107,7 +140,13 @@ curl -i -X POST http://localhost:18000/api/v1/s04/runs/synthetic-run-01/reset \
 A successful reset returns `200` with the deleted row count per table, for example:
 
 ```json
-{"run_id": "synthetic-run-01", "deleted": {"raw_events": 3, "telemetry_events": 3, "s04_commands": 1}}
+{"run_id": "synthetic-run-01", "deleted": {
+  "bin_alerts": 0, "actuator_state_reports": 1, "actuator_commands": 1, "collection_records": 0,
+  "telemetry_events": 3, "raw_telemetry_events": 3, "ingestion_trace_events": 9}}
 ```
 
 The table names and counts come from `reset_run`. A second reset of the same run returns zero counts. Before re-running a fixture, run the read-only raw and SQL event-ID queries to check that the run's event IDs are absent. For the assessed run, replace `synthetic-run-01` with that run's fresh ID.
+
+## S04 tests
+
+`python -m unittest discover -s tests` uses fake repositories and needs no database. To check the same code against real PostgreSQL, start a throwaway database and follow the commands at the top of `tests/test_s04_repository_integration.py`. Each test creates its own schema from `database/init.sql` and drops it afterwards.

@@ -13,10 +13,13 @@ class TelemetryRepositoryPort(Protocol):
     # S04 US-01 reads. Each returns one processed (SQL) reading as a mapping with
     # the keys event_id, device_id, sensor_field, value, unit, status and
     # observed_at (timezone-aware UTC datetime), or None when nothing matches.
+    # received_at is when the reading was stored; command freshness uses it.
     # Database failures propagate as psycopg.Error so the API can answer 503.
     def get_reading(self, event_id: str) -> Mapping[str, Any] | None: ...
     # Without sensor_field: the newest reading of any field (US-01). With it: the
     # newest reading of that field only (US-02 safety rules, e.g. "bin_weight").
+    # bin_weight may come from a fill reading's weight_kg (S04-X01), and a
+    # collection replaces fill_level until a later reading arrives (US-04).
     def latest_bin_state(self, device_id: str, sensor_field: str | None = None) -> Mapping[str, Any] | None: ...
 
     # S04 US-02. Persist one accepted command before it is published. Keys:
@@ -28,12 +31,13 @@ class TelemetryRepositoryPort(Protocol):
     # S04 US-05. One stored command by ID, or None. Keys: command_id, device_id,
     # command, state ("pending" or "observed"; timed_out is derived from
     # requested_at, never stored), requested_at, reported_state and reported_at
-    # (both None until a report is recorded).
+    # (both None until a report is recorded), and reason_code ("device_refused"
+    # when the bin reported that it did not carry out the command).
     def get_command(self, command_id: str) -> Mapping[str, Any] | None: ...
     # Record the device-reported state. Update only while the command is still
     # pending (UPDATE ... WHERE state = 'pending') so a duplicate report never
     # overwrites the first one; reported_at is the server receive time (UTC).
-    def mark_command_reported(self, command_id: str, reported_state: str, reported_at: datetime) -> None: ...
+    def mark_command_reported(self, command_id: str, reported_state: str, reported_at: datetime, refused: bool = False) -> None: ...
 
     # S04 run-scoped reset. Delete only rows belonging to this synthetic run_id,
     # across every S04 table, in one transaction, and return the deleted row count
@@ -48,4 +52,8 @@ class TelemetryRepositoryPort(Protocol):
     def command(self, command_id: str) -> dict[str, Any]: ...
     def raise_alert(self, bin_id: str, alert_type: str, source_event_id=None, run_id=None) -> bool: ...
     def clear_alerts(self, bin_id: str, alert_type=None) -> int: ...
+    # One bin's thresholds, newest reading per sensor_field (or None), lid_open_s,
+    # actuators by type and last_collection; None if the bin is unknown.
     def bin_status(self, bin_id: str) -> dict[str, Any] | None: ...
+    def bin_statuses(self, bin_id: str | None = None) -> list[dict[str, Any]]: ...
+    def collections(self, bin_id: str | None, limit: int) -> list[dict[str, Any]]: ...

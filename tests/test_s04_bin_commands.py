@@ -138,6 +138,19 @@ class BinCommandApiTests(unittest.TestCase):
                 self.assert_error(client.post(URL, json={"command": command}, headers=OPERATOR), 409, code)
                 self.assert_no_effect()
 
+    def test_freshness_counts_from_receipt_not_the_fixture_timestamp(self):
+        old = NOW - timedelta(days=18)
+        def stored(row, age_s):
+            return dict(row, observed_at=old, received_at=NOW - timedelta(seconds=age_s))
+        client = self.client(stored(FILL_90, 60), stored(WEIGHT_80, 5))
+        self.assertEqual(client.post(URL, json={"command": "compact"}, headers=OPERATOR).status_code, 202)
+        client = self.client(stored(FILL_90, 61), stored(WEIGHT_80, 5))
+        self.assert_error(client.post(URL, json={"command": "compact"}, headers=OPERATOR), 409, "stale_reading")
+        # A reading claiming to come from the future is refused however recently it arrived.
+        future = dict(FILL_90, observed_at=NOW + timedelta(seconds=30), received_at=NOW)
+        client = self.client(future, stored(WEIGHT_80, 5))
+        self.assert_error(client.post(URL, json={"command": "compact"}, headers=OPERATOR), 409, "stale_reading")
+
     def test_202_x22_compact_records_then_publishes_payload(self):
         client = self.client(FILL_90, WEIGHT_80)
         response = client.post(URL, json={"command": "compact"}, headers=OPERATOR)

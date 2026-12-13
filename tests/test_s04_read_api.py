@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock
 
 import psycopg
 
@@ -113,6 +114,22 @@ class S04ReadApiTests(unittest.TestCase):
                 self.assertEqual(response.json()["error"]["code"], "service_unavailable")
                 self.assertNotIn("10.9.8.7", response.text)
                 self.assertNotIn("password", response.text)
+
+    def test_traces_and_history_accept_s04_filters(self):
+        repository = Mock()
+        repository.traces.return_value = repository.history.return_value = ([], 0)
+        client = self.client(repository)
+        upper = "0B0C6F1E-5F5A-4D8E-9A43-2A4C1E8D0F26"
+        for sent, passed in (("s04-trace-01", "s04-trace-01"), (upper, upper.lower()), ("A" * 32, "A" * 32)):
+            self.assertEqual(client.get("/api/v1/traces", params={"event_id": sent}).status_code, 200)
+            self.assertEqual(repository.traces.call_args.args[0]["event_id"], passed)
+        for stage in ("raw_inserted", "raw_duplicate", "raw_write_failed"):
+            self.assertEqual(client.get("/api/v1/traces", params={"stage": stage}).status_code, 200)
+        self.assertEqual(client.get("/api/v1/telemetry", params={"metric": "fill_level"}).status_code, 200)
+        repository.reset_mock()
+        for path, params in (("traces", {"event_id": "bad id"}), ("traces", {"stage": "nope"}), ("telemetry", {"metric": "nope"})):
+            self.assertEqual(client.get("/api/v1/" + path, params=params).status_code, 400)
+        self.assertEqual(repository.mock_calls, [])
 
     def test_lesson11_routes_and_openapi_still_served(self):
         client = self.client(FakeTelemetryRepository())

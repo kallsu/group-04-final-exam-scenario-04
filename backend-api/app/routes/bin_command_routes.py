@@ -20,7 +20,7 @@ class BinCommandStatus(BaseModel):
     """Command acceptance and device-reported result, correlated by command_id (US-05)."""
     command_id: str
     command: str
-    state: Literal["pending", "observed", "timed_out"]
+    state: Literal["pending", "observed", "refused", "timed_out"]
     reported_state: str | None
     reported_at: datetime | None
 
@@ -57,7 +57,7 @@ class BinCommandRoutes:
                                   | {503: {"description": "Database unavailable", **ERROR_ENVELOPE}})
 
     def status(self, device_id: DeviceId, command_id: UUID):
-        """Read whether the bin reported the command's effect: pending, observed or timed_out (US-05)."""
+        """Read whether the bin reported the command's effect: pending, observed, refused or timed_out (US-05)."""
         result = self.service.command_status(device_id, str(command_id))
         if result is None:
             return JSONResponse(status_code=404, content={"error": {"code": "not_found",

@@ -69,7 +69,7 @@ class BinCommandService:
         commands already observed or timed out are ignored.
         """
         try:
-            command_id, reported_state = state_report(device_id, payload)
+            command_id, reported_state, refused = state_report(device_id, payload)
         except ValueError:
             logging.warning("Discarded invalid S04 state report from %s", device_id)
             return False
@@ -78,7 +78,7 @@ class BinCommandService:
         if command is None or command["device_id"] != device_id or command_status(command, now) != "pending":
             logging.info("Ignored S04 state report for an unknown or handled command")
             return False
-        self.repository.mark_command_reported(command_id, reported_state, now)
+        self.repository.mark_command_reported(command_id, reported_state, now, refused)
         return True
 
     def command_status(self, device_id, command_id):
@@ -87,7 +87,7 @@ class BinCommandService:
         if command is None or command["device_id"] != device_id:
             return None
         state = command_status(command, self.utcnow())
-        observed = state == "observed"
+        reported = state in ("observed", "refused")
         return dict(command_id=command["command_id"], command=command["command"], state=state,
-                    reported_state=command["reported_state"] if observed else None,
-                    reported_at=command["reported_at"] if observed else None)
+                    reported_state=command["reported_state"] if reported else None,
+                    reported_at=command["reported_at"] if reported else None)
