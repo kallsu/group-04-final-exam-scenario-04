@@ -1,0 +1,123 @@
+id: F-01
+student_id: "6704864015"
+fixture: S04-X23
+outcome: passed
+observer: NyiWunna, with ChatGPT assistance
+application_source: "7dceee2ec047f2413de434d06d6cfb3fadd7fd69"
+
+expected: >
+  Publishing the same event ID twice produces exactly one raw
+  row and one processed SQL row. The duplicate is recorded
+  without a second database insertion.
+
+environment: >
+  Windows CMD, Rancher Desktop and an isolated Docker Compose
+  project named s04f01-fresh. PostgreSQL, public-broker,
+  ingestion and backend containers were healthy.
+  A fresh database volume was used.
+
+inputs:
+  topic: 128-354/s04/synthetic-run-01/telemetry/BIN-01
+  qos: 1
+  event_id: s04-failure-01
+  run_id: synthetic-run-01
+  device_id: BIN-01
+  sensor_field: fill_level
+  value: 90
+  unit: "%"
+  publications: 2
+
+reproduction:
+  start: |
+    set LESSON11_MQTT_PORT=21883
+    set LESSON11_API_PORT=28000
+    set LESSON11_WEB_PORT=28080
+    docker compose -p s04f01-fresh up -d --build --wait postgres public-broker ingestion backend
+
+  fixture: |
+    python -c "import json; d=json.load(open('fixtures/scenario-cases.yml')); json.dump(next(f['payload'] for f in d['fixtures'] if f['id']=='S04-X23'), open('x23.json','w'))"
+    docker compose -p s04f01-fresh cp x23.json public-broker:/tmp/x23.json
+
+  subscribe: |
+    docker compose -p s04f01-fresh exec -T public-broker mosquitto_sub -q 1 -v -C 2 -W 600 -t "128-354/s04/synthetic-run-01/#"
+
+  publish: |
+    docker compose -p s04f01-fresh exec -T public-broker mosquitto_pub -q 1 -t "128-354/s04/synthetic-run-01/telemetry/BIN-01" -f /tmp/x23.json
+    docker compose -p s04f01-fresh exec -T public-broker mosquitto_pub -q 1 -t "128-354/s04/synthetic-run-01/telemetry/BIN-01" -f /tmp/x23.json
+
+  read: |
+    curl -i http://127.0.0.1:28000/api/v1/s04/events/s04-failure-01
+
+  count: |
+    docker compose -p s04f01-fresh exec -T postgres psql -U telemetry -d telemetry -c "SELECT (SELECT COUNT(*) FROM raw_telemetry_events WHERE event_id='s04-failure-01') AS raw_count, (SELECT COUNT(*) FROM telemetry_events WHERE event_id='s04-failure-01') AS sql_count;"
+
+  trace: |
+    docker compose -p s04f01-fresh exec -T postgres psql -U telemetry -d telemetry -c "SELECT event_id, stage, outcome, details FROM ingestion_trace_events WHERE event_id='s04-failure-01' ORDER BY occurred_at;"
+
+checks:
+  before_publish:
+    http: 404
+    checked_utc: "2026-12-13T13:34:25Z"
+
+  mqtt:
+    messages_received: 2
+    identical_payloads: true
+    independent_subscriber: true
+
+  stored:
+    raw_rows: 1
+    sql_rows: 1
+    http: 200
+    checked_utc: "2026-12-13T13:41:04Z"
+    status: accepted
+    processed_value: 90
+    processed_unit: "%"
+    observed_at: "2026-11-25T12:11:00Z"
+
+  duplicate:
+    stage: raw_duplicate
+    outcome: duplicate
+    second_database_insertion: false
+    total_trace_rows: 12
+
+  trace_sequence:
+    - mqtt_received
+    - message_validated
+    - queue_enqueued
+    - raw_inserted
+    - transform_started
+    - transform_succeeded
+    - database_write_started
+    - database_inserted
+    - mqtt_received
+    - message_validated
+    - queue_enqueued
+    - raw_duplicate
+
+debugging:
+  initial_problem: >
+    The initial API request returned HTTP 500 because
+    TelemetryRepository lacked the get_reading method.
+
+  second_problem: >
+    After merging the latest main branch and rebuilding,
+    the API returned HTTP 503. Backend logs reported
+    UndefinedColumn.
+
+  recovery: >
+    Stopped the original Compose project and started
+    s04f01-fresh with a new database volume.
+    The API then returned the expected HTTP 404
+    before publication.
+
+conclusion: >
+  F-01 passed. Two identical MQTT messages were independently
+  observed, but only one raw row and one processed SQL row
+  were stored. The ingestion trace recorded raw_duplicate
+  with outcome duplicate and no second database insertion.
+
+limitation: >
+  Database row counts before publication were not directly
+  queried. Event absence was checked through HTTP 404.
+  This observation records one successful duplicate-delivery
+  test. Dashboard behavior and reset were not verified.
