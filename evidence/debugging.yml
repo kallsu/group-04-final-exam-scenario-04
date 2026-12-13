@@ -14,12 +14,15 @@
     {
       "id": "F-02",
       "student_id": "6804860013",
-      "trigger": "S04-X24: Inject one documented SQL write failure for the fixed failed event ID; retain raw acceptance and record the write error.",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
+      "trigger": "S04-X24: Started ingestion with the documented one-shot fault S04_FAIL_SQL_WRITE_ONCE=s04-failure-02 (docker compose up -d --force-recreate ingestion), then published the fixture payload for event s04-failure-02 (BIN-01 fill_level 90 %) with QoS 1 to 128-354/s04/synthetic-run-01/telemetry/BIN-01. An independent mosquitto_sub client on 128-354/s04/synthetic-run-01/# observed the message on that topic.",
+      "observed": "raw_telemetry_events: 1 row for s04-failure-02 (received_at 2026-12-13 05:49:25 UTC). telemetry_events: 0 rows. ingestion_trace_events stages in order: mqtt_received, message_validated, queue_enqueued, raw_inserted, transform_started, transform_succeeded, database_write_started, database_write_failed (failed, 'Database write failed (RuntimeError)'). GET /api/v1/s04/events/s04-failure-02 returned HTTP 404 'No reading has this event ID.'",
+      "diagnosis": "The worker commits the validated message to raw_telemetry_events in its own transaction before transform and the typed insert. The injected fault made only the typed INSERT into telemetry_events fail, so the raw row stayed committed and the worker recorded database_write_failed with only the exception type, not database details. The failed event is not retried automatically, so it stays missed unless explicitly replayed.",
+      "rerun_outcome": "Cleared S04_FAIL_SQL_WRITE_ONCE and recreated ingestion (printenv showed it empty), then published the fresh fixture event s04-failure-02-fresh. Both raw and SQL rows were present with numeric_value 90, unit %, status accepted, and GET /api/v1/s04/events/s04-failure-02-fresh returned the same values with observed_at 2026-11-25T12:24:01Z. s04-failure-02 remained raw-only (in_sql false), as the fixture expects. Run rows were then cleared with a run_id-scoped delete.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "fixtures/scenario-cases.yml",
+        "ingestion/worker.py",
+        "ingestion/database.py",
+        "database/init.sql"
       ]
     },
     {
