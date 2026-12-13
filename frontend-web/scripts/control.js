@@ -1,6 +1,5 @@
 /* DEVICE CONTROL
-   Scenario 04 - Waste Management
-*/
+   Scenario 04 - Waste Management */
 
 const binSelector = document.getElementById("selected-bin");
 

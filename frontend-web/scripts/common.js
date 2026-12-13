@@ -1,7 +1,23 @@
-﻿/** Escape API data before inserting it into HTML. */
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-export function localTime(value) { return value ? new Date(value).toLocaleString() : 'Unavailable'; }
-export function timeMarkup(value) { return value ? `<time datetime="${escapeHtml(value)}" title="UTC: ${escapeHtml(value)}">${escapeHtml(localTime(value))}</time>` : 'Unavailable'; }
+﻿document.body.innerHTML = `
+    <header class="site-header">
+        <h1>Waste<span>Track</span></h1>
+        <h2>IoT Management System</h2>
+    </header>
 
+    <div class="app-layout">
+        <aside class="sidebar">
+            <nav class="nav">
+                ${links.map(([href, label]) => `
+                    <a href="${href}"
+                       class="${active === href ? 'active' : ''}">
+                        ${label}
+                    </a>
+                `).join('')}
+            </nav>
+        </aside>
+
+        <main class="main">
+            ${content}
+        </main>
+    </div>
+`;

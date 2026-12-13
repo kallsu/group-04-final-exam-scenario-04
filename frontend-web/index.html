@@ -4,237 +4,337 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>WasteTrack | Dashboard</title>
-
+    <title>IoT Lab | Dashboard</title>
     <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 
 <body>
 
-    <!-- SIDEBAR -->
+    <!-- HEADER -->
+    <header class="site-header">
+        <a href="/" class="brand">
+            <span>Waste</span> <strong>Management</strong>
+        </a>
 
-    <aside class="sidebar">
-
-        <div class="logo">
-            <h2>Waste<span>Track</span></h2>
-            <p>IoT Management System</p>
+        <div class="header-label">
+            Waste Management System
         </div>
+    </header>
 
-        <nav class="navigation">
+    <div class="app-layout">
 
-            <a href="/" class="active">Dashboard</a>
-            <a href="/bins.html">Bin Monitoring</a>
-            <a href="/alerts.html">Alerts</a>
-            <a href="/control.html">Device Control</a>
-            <a href="/collections.html">Collections</a>
-            <a href="/traces.html">Event Traces</a>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
-        </nav>
-
-        <div class="sidebar-footer">
-            <p>IoT Scenario 04</p>
-            <p>Waste Management</p>
-        </div>
-
-    </aside>
-
-
-    <!-- MAIN CONTENT -->
-
-    <main class="main-content">
-
-        <header class="top-header">
-
-            <div>
-                <p class="eyebrow">Waste Management System</p>
-
-                <h1>Dashboard Overview</h1>
-
-                <p>Monitor waste bins and prioritise collections.</p>
+            <div class="sidebar-heading">
+                <p>MAIN MENU</p>
             </div>
 
-            <button id="refresh-dashboard" type="button">
-                Refresh Dashboard
-            </button>
+            <nav class="nav" aria-label="Main navigation">
 
-        </header>
+                <a href="/" class="nav-link active" aria-current="page">
+                    Dashboard
+                </a>
 
+                <a href="/bins.html" class="nav-link">
+                    Bin Monitoring
+                </a>
 
-        <!-- SYSTEM STATUS -->
+                <a href="/alert.html" class="nav-link">
+                    Alerts
+                </a>
 
-        <section class="system-status">
+                <a href="/control.html" class="nav-link">
+                    Device Control
+                </a>
 
-            <div>
-                <span class="status-indicator"></span>
-                <strong>Dashboard</strong>
+                <a href="/collection.html" class="nav-link">
+                    Collections
+                </a>
+
+                <a href="/traces.html" class="nav-link">
+                    Event Traces
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>IoT Scenario 04</p>
+                <span>Waste Management</span>
             </div>
 
-            <span id="system-status">
-                Waiting for backend connection
-            </span>
-
-        </section>
+        </aside>
 
 
-        <!-- SUMMARY -->
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
 
-        <section class="dashboard-section">
+            <div class="topline">
 
-            <h2>Waste Management Overview</h2>
+                <p class="eyebrow">IOT LAB / WASTE MANAGEMENT</p>
 
-            <div class="summary-grid">
-
-                <article class="summary-card">
-                    <p>Total Bins</p>
-                    <h2 id="dashboard-total">--</h2>
-                    <span>Registered waste bins</span>
-                </article>
-
-                <article class="summary-card normal-card">
-                    <p>Normal Bins</p>
-                    <h2 id="dashboard-normal">--</h2>
-                    <span>Operating normally</span>
-                </article>
-
-                <article class="summary-card warning-card">
-                    <p>Warning Bins</p>
-                    <h2 id="dashboard-warning">--</h2>
-                    <span>Need attention</span>
-                </article>
-
-                <article class="summary-card critical-card">
-                    <p>Critical Bins</p>
-                    <h2 id="dashboard-critical">--</h2>
-                    <span>Require immediate action</span>
-                </article>
+                <button
+                    class="btn-primary"
+                    id="refresh-dashboard"
+                    type="button">
+                    Refresh Dashboard
+                </button>
 
             </div>
 
-        </section>
+
+            <!-- DASHBOARD TITLE -->
+            <section class="page-heading">
+
+                <p class="section-label">WASTE MANAGEMENT SYSTEM</p>
+
+                <h1 class="page-title">
+                    Dashboard Overview
+                </h1>
+
+                <p class="page-description">
+                    Monitor waste bins and prioritise collections.
+                </p>
+
+            </section>
 
 
-        <!-- PRIORITY BINS -->
+            <!-- SYSTEM STATUS -->
+            <section class="section-block">
 
-        <section class="dashboard-section">
+                <article class="card statusbar">
 
-            <div class="section-heading">
+                    <div class="status-left">
+                        <span class="dot" id="connection-dot"></span>
+                        <strong>Dashboard Status</strong>
+                    </div>
 
-                <div>
-                    <h2>Priority Collection</h2>
-                    <p>Bins that should be checked first.</p>
-                </div>
-
-                <a href="/bins.html">View all bins →</a>
-
-            </div>
-
-            <div id="priority-bins" class="bin-grid">
-
-                <article class="bin-card">
-
-                    <h3>Waiting for bin data</h3>
-
-                    <p>Priority information will appear after backend integration.</p>
+                    <span
+                        id="system-status"
+                        class="muted"
+                        role="status">
+                        Waiting for backend connection
+                    </span>
 
                 </article>
 
-            </div>
-
-        </section>
+            </section>
 
 
-        <!-- ALERT OVERVIEW -->
+            <!-- SUMMARY -->
+            <section class="section-block">
 
-        <section class="dashboard-section">
-
-            <div class="section-heading">
-
-                <div>
-                    <h2>Recent Alerts</h2>
-                    <p>Important waste-bin conditions.</p>
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">OVERVIEW</p>
+                        <h2>Waste Management Overview</h2>
+                    </div>
                 </div>
 
-                <a href="/alerts.html">View all alerts →</a>
+                <div class="summary-grid">
 
-            </div>
+                    <article class="card metric">
+                        <p class="card-label">Total Bins</p>
+                        <h2 id="total-bins">--</h2>
+                        <span class="muted-text">Registered waste bins</span>
+                    </article>
 
-            <div id="dashboard-alerts" class="alert-list">
+                    <article class="card metric">
+                        <p class="card-label">Normal Bins</p>
+                        <h2 id="normal-bins">--</h2>
+                        <span class="muted-text">Operating normally</span>
+                    </article>
 
-                <article class="alert-item">
+                    <article class="card metric">
+                        <p class="card-label">Attention Required</p>
+                        <h2 id="attention-bins">--</h2>
+                        <span class="muted-text">Bins requiring attention</span>
+                    </article>
 
-                    <strong>No alert data available yet.</strong>
+                    <article class="card metric">
+                        <p class="card-label">Active Alerts</p>
+                        <h2 id="active-alerts">--</h2>
+                        <span class="muted-text">Reported alerts</span>
+                    </article>
 
-                    <p>Waiting for Waste Management backend integration.</p>
+                </div>
+
+            </section>
+
+
+            <!-- PRIORITY BINS -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">BIN MONITORING</p>
+                        <h2>Priority Collection</h2>
+                        <p class="muted-text">
+                            Bins that should be checked first.
+                        </p>
+                    </div>
+
+                    <a href="/bins.html">View all bins →</a>
+                </div>
+
+                <div id="dashboard-bins" class="summary-grid">
+
+                    <article class="card">
+                        <p>Waiting for bin data...</p>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- RECENT ALERTS -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">ALERT MONITORING</p>
+                        <h2>Recent Alerts</h2>
+                    </div>
+
+                    <a href="/alert.html">View all alerts →</a>
+                </div>
+
+                <article class="card">
+
+                    <div class="table-container">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Bin ID</th>
+                                    <th>Alert Type</th>
+                                    <th>Reading</th>
+                                    <th>Severity</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="dashboard-alerts">
+                                <tr>
+                                    <td colspan="4">Waiting for alert data...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
 
                 </article>
 
-            </div>
-
-        </section>
+            </section>
 
 
-        <!-- LATEST EVENT -->
+            <!-- COLLECTION HISTORY -->
+            <section class="section-block">
 
-        <section class="dashboard-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">COLLECTION MANAGEMENT</p>
+                        <h2>Recent Collections</h2>
+                    </div>
 
-            <h2>Latest Telemetry Event</h2>
-
-            <article class="event-card">
-
-                <div>
-                    <p>Bin ID</p>
-                    <h3 id="latest-bin">--</h3>
+                    <a href="/collection.html">View collections →</a>
                 </div>
 
-                <div>
-                    <p>Event ID</p>
-                    <h3 id="latest-event">--</h3>
+                <article class="card">
+
+                    <div class="table-container">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Collection ID</th>
+                                    <th>Bin ID</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="dashboard-collections">
+                                <tr>
+                                    <td colspan="4">Waiting for collection data...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- LATEST TELEMETRY -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">DEVICE MONITORING</p>
+                        <h2>Latest Telemetry Event</h2>
+                    </div>
                 </div>
 
-                <div>
-                    <p>Fill Level</p>
-                    <h3 id="latest-fill">--</h3>
-                </div>
+                <article class="card">
 
-                <div>
-                    <p>Temperature</p>
-                    <h3 id="latest-temperature">--</h3>
-                </div>
+                    <div class="summary-grid">
 
-                <div>
-                    <p>Weight</p>
-                    <h3 id="latest-weight">--</h3>
-                </div>
+                        <div class="feedback-item">
+                            <span>Bin ID</span>
+                            <strong id="latest-bin">--</strong>
+                        </div>
 
-                <div>
-                    <p>Lid Status</p>
-                    <h3 id="latest-lid">--</h3>
-                </div>
+                        <div class="feedback-item">
+                            <span>Event ID</span>
+                            <strong id="latest-event">--</strong>
+                        </div>
 
-            </article>
+                        <div class="feedback-item">
+                            <span>Fill Level</span>
+                            <strong id="latest-fill">--</strong>
+                        </div>
 
-            <p id="dashboard-error"
-               class="error-message"
-               role="alert"
-               aria-live="polite">
-            </p>
+                        <div class="feedback-item">
+                            <span>Temperature</span>
+                            <strong id="latest-temperature">--</strong>
+                        </div>
 
-        </section>
+                        <div class="feedback-item">
+                            <span>Weight</span>
+                            <strong id="latest-weight">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Lid Status</span>
+                            <strong id="latest-lid">--</strong>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <p
+                    id="dashboard-error"
+                    class="error-message"
+                    role="alert"
+                    aria-live="polite">
+                </p>
+
+            </section>
 
 
-        <!-- FOOTER -->
+            <!-- FOOTER -->
+            <footer class="page-footer">
+                <span>IoT Lab · Scenario 04</span>
+                <span>Waste Management System</span>
+            </footer>
 
-        <footer class="footer">
+        </main>
 
-            <p>WasteTrack | IoT Scenario 04</p>
-
-            <p>Dashboard Overview</p>
-
-        </footer>
-
-    </main>
-
+    </div>
 
     <script type="module" src="/scripts/dashboard.js"></script>
 

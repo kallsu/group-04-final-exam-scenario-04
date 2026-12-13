@@ -1,6 +1,5 @@
 /* BIN MONITORING
-   Scenario 04 - Waste Management
- */
+   Scenario 04 - Waste Management */
 
 const tableBody = document.getElementById("bins-table-body");
 
