@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts | WasteTrack</title>
+    <link rel="stylesheet" href="/assets/styles/main.css">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Waste<span>Track</span></h2>
+            <p>IoT Management System</p>
+        </div>
+
+        <nav class="navigation">
+            <a href="/">Dashboard</a>
+            <a href="/bins.html">Bin Monitoring</a>
+            <a href="/alerts.html" class="active">Alerts</a>
+            <a href="/control.html">Device Control</a>
+            <a href="/collections.html">Collections</a>
+            <a href="/traces.html">Event Traces</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>IoT Scenario 04</p>
+            <p>Waste Management</p>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="top-header">
+
+            <div>
+                <p class="eyebrow">Waste Management System</p>
+                <h1>Alerts & Notifications</h1>
+                <p>Identify bins that require immediate attention.</p>
+            </div>
+
+            <button id="refresh-alerts" type="button">
+                Refresh Alerts
+            </button>
+
+        </header>
+
+
+        <!-- ALERT SUMMARY -->
+
+        <section class="dashboard-section">
+
+            <h2>Alert Overview</h2>
+
+            <div class="summary-grid">
+
+                <article class="summary-card">
+                    <p>Total Alerts</p>
+                    <h2 id="total-alerts">--</h2>
+                    <span>Detected alerts</span>
+                </article>
+
+                <article class="summary-card critical-card">
+                    <p>Critical</p>
+                    <h2 id="critical-alerts">--</h2>
+                    <span>Immediate attention</span>
+                </article>
+
+                <article class="summary-card warning-card">
+                    <p>Warnings</p>
+                    <h2 id="warning-alerts">--</h2>
+                    <span>Require attention</span>
+                </article>
+
+                <article class="summary-card normal-card">
+                    <p>Resolved</p>
+                    <h2 id="resolved-alerts">--</h2>
+                    <span>Resolved alerts</span>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ALERT RULES -->
+
+        <section class="dashboard-section">
+
+            <h2>Alert Conditions</h2>
+
+            <div class="summary-grid">
+
+                <article class="content-card">
+                    <h3>Full Bin</h3>
+                    <p class="alert-threshold">≥ 85%</p>
+                    <p>Bin fill level has reached the collection threshold.</p>
+                </article>
+
+                <article class="content-card">
+                    <h3>High Temperature</h3>
+                    <p class="alert-threshold">> 60°C</p>
+                    <p>Bin temperature is above the safe operating threshold.</p>
+                </article>
+
+                <article class="content-card">
+                    <h3>Overweight Bin</h3>
+                    <p class="alert-threshold">≥ 100 kg</p>
+                    <p>Bin weight has reached the specified limit.</p>
+                </article>
+
+                <article class="content-card">
+                    <h3>Lid Left Open</h3>
+                    <p class="alert-threshold">≥ 30 seconds</p>
+                    <p>Bin lid has remained open for too long.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ALERT FILTER -->
+
+        <section class="content-card">
+
+            <h2>Filter Alerts</h2>
+
+            <label for="alert-search">Search Bin ID</label>
+
+            <input
+                type="search"
+                id="alert-search"
+                placeholder="Example: BIN-01"
+            >
+
+            <label for="alert-filter">Alert Type</label>
+
+            <select id="alert-filter">
+
+                <option value="all">All Alert Types</option>
+                <option value="full">Full Bin</option>
+                <option value="hot">High Temperature</option>
+                <option value="overweight">Overweight</option>
+                <option value="lid">Lid Left Open</option>
+
+            </select>
+
+        </section>
+
+
+        <!-- ALERT TABLE -->
+
+        <section class="dashboard-section">
+
+            <h2>Alert Records</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Alert ID</th>
+                            <th>Bin ID</th>
+                            <th>Alert Type</th>
+                            <th>Reading</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Event ID</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="alerts-table-body">
+
+                        <tr>
+                            <td colspan="7">
+                                Waiting for alert data from backend.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p
+                id="alerts-error"
+                class="error-message"
+                role="alert"
+                aria-live="polite">
+            </p>
+
+        </section>
+
+
+        <!-- ALERT DETAILS -->
+
+        <section class="dashboard-section">
+
+            <h2>Alert Details</h2>
+
+            <article class="event-card">
+
+                <div>
+                    <p>Selected Bin</p>
+                    <h3 id="alert-bin-id">--</h3>
+                </div>
+
+                <div>
+                    <p>Alert Type</p>
+                    <h3 id="alert-type">--</h3>
+                </div>
+
+                <div>
+                    <p>Current Reading</p>
+                    <h3 id="alert-reading">--</h3>
+                </div>
+
+                <div>
+                    <p>Event ID</p>
+                    <h3 id="alert-event-id">--</h3>
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <footer class="footer">
+            <p>WasteTrack | IoT Scenario 04</p>
+            <p>Alert Monitoring</p>
+        </footer>
+
+    </main>
+
+
+    <script type="module" src="/scripts/alerts.js"></script>
+
+</body>
+</html>

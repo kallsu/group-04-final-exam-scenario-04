@@ -1,39 +1,342 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Telemetry | IoT</title><link rel="stylesheet" href="/assets/styles/main.css"></head><body>
-<header><a class="logo" href="/">IoT <span>Lab</span></a><form action="/traces.html" role="search"><label for="search">Search traces by device</label><input id="search" name="device_id" placeholder="Device ID"><button>Search</button></form></header>
-<div class="layout"><nav aria-label="Features"><a class="active" href="/">Telemetry</a><a href="#registration">Device registration</a><a href="#personal-access">Personal access</a><a href="/traces.html">Traces</a><a href="/api/doc">API documentation</a></nav><main><div class="heading"><div><p class="eyebrow">IoT demonstration</p><h1>Telemetry</h1><p>Explore recent readings from the simulated sensors.</p></div><form id="controls"><label for="window">Time range</label><select id="window"><option value="5">Last 5 minutes</option><option value="10">Last 10 minutes</option></select><button>Refresh</button></form></div>
-<section id="registration" aria-labelledby="registration-title">
-  <h2 id="registration-title">Device registration</h2>
-  <p>Choose a supported simulated device to save its registration. Registration lets the Gateway accept its readings or actuator status; it does not confirm a device connection.</p>
-  <form id="registration-form" class="registration-form">
-    <div><label for="registration-device">Supported device</label><select id="registration-device" name="device_id" required aria-describedby="registration-details" disabled><option value="">Loading devices…</option></select></div>
-    <button id="registration-submit" type="submit" disabled>Register device</button>
-  </form>
-  <p id="registration-details">Device details will appear here.</p>
-  <p id="registration-result" role="status" aria-live="polite"></p>
-  <p id="registration-error" role="alert"></p>
-  <p id="registration-gateway" role="status" aria-live="polite">Checking Gateway activation…</p>
-  <p id="registration-load-error" role="alert"></p>
-  <p id="registration-empty" class="notice" hidden>No devices are registered yet. The supported choices are available devices, not saved registrations. Register a sensor to admit new readings, or an actuator to enable its control once active. Earlier stored readings may still appear below.</p>
-  <div class="table-wrap"><table id="registration-table" hidden><caption>Saved device registrations</caption><thead><tr><th scope="col">Device</th><th scope="col">Kind / type</th><th scope="col">Room</th><th scope="col">Metric / capability</th><th scope="col">Registered</th><th scope="col">Gateway activation</th></tr></thead><tbody id="registration-rows"></tbody></table></div>
-</section>
-<section id="actuators" aria-labelledby="actuators-title">
-  <h2 id="actuators-title">Manual actuator control</h2>
-  <p>Register an actuator above, then wait for Gateway activation to use ON or OFF. A sent command is confirmed only when the actuator reports that it applied the requested state.</p>
-  <p id="actuator-empty" hidden>No actuators are registered. Choose an air conditioner or fan in the registration form.</p>
-  <p id="actuator-error" role="alert"></p>
-  <div class="table-wrap"><table id="actuator-table" hidden><caption>Registered actuators — refreshed every 2 seconds</caption><thead><tr><th scope="col">Device</th><th scope="col">Gateway activation</th><th scope="col">Observed state</th><th scope="col">Environment simulation</th><th scope="col">Latest command</th><th scope="col">Manual control</th></tr></thead><tbody id="actuator-rows"></tbody></table></div>
-</section>
-<section id="personal-access" aria-labelledby="personal-title" aria-busy="false">
-  <h2 id="personal-title">Personal and sensitive access exercise</h2>
-  <p class="notice">Fictional teaching data only. The selector sends fixed public demo credentials: anyone can impersonate these actors. The backend checks stored scope and grants on each request. Synthetic telemetry, traces, registration and control remain public in this local demo.</p>
-  <div class="personal-controls">
-    <div><label for="personal-actor">Demo actor</label><select id="personal-actor"><option value="a1">A1: P1 / H1, sensitive grant</option><option value="a2">A2: P1 / H1, no sensitive grant</option><option value="a3">A3: P2 / H2, sensitive grant</option></select></div>
-    <div><label for="personal-person">Requested person UUID</label><input id="personal-person" aria-describedby="personal-help" spellcheck="false" autocomplete="off" value="11000000-0000-4000-8000-000000000001"></div>
-  </div>
-  <p id="personal-help">P1: <code>11000000-0000-4000-8000-000000000001</code>; P2: <code>11000000-0000-4000-8000-000000000002</code>. Edit the UUID to try another record. A1 and A2 share personal scope; only A1 has the extra sensitive grant.</p>
-  <div class="personal-actions"><button id="personal-list" type="button">List my personal records</button><button id="personal-detail" type="button">Read requested personal record</button><button id="personal-sensitive" type="button">Read requested sensitive note</button></div>
-  <p id="personal-status" role="status" aria-live="polite"></p>
-  <p id="personal-error" role="alert"></p>
-  <div class="grid two"><article><h3>Ordinary personal result</h3><pre id="personal-result"></pre></article><article><h3>Separate sensitive result</h3><pre id="personal-sensitive-result"></pre></article></div>
-</section>
-<p id="state" role="status" aria-live="polite"></p><section><h2>Numeric readings</h2><div class="grid two"><article><h3>Temperature</h3><div id="temperature"></div></article><article><h3>PM2.5</h3><div id="pm25"></div></article></div></section><section><h2>Boolean readings</h2><p class="notice">Simulated smoke and gas-leak readings are for teaching only; they are not real safety alerts.</p><div id="cards" class="grid cards"></div><article><h3>State history</h3><p>Step timelines show received readings in the selected window.</p><div id="timelines"></div></article></section></main></div><script type="module" src="/scripts/telemetry.js"></script><script type="module" src="/scripts/registration.js"></script><script type="module" src="/scripts/actuators.js"></script><script type="module" src="/scripts/personal-access.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Lab | Dashboard</title>
+    <link rel="stylesheet" href="/assets/styles/main.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="site-header">
+        <a href="/" class="brand">
+            <span>Waste</span> <strong>Management</strong>
+        </a>
+
+        <div class="header-label">
+            Waste Management System
+        </div>
+    </header>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="sidebar-heading">
+                <p>MAIN MENU</p>
+            </div>
+
+            <nav class="nav" aria-label="Main navigation">
+
+                <a href="/" class="nav-link active" aria-current="page">
+                    Dashboard
+                </a>
+
+                <a href="/bins.html" class="nav-link">
+                    Bin Monitoring
+                </a>
+
+                <a href="/alert.html" class="nav-link">
+                    Alerts
+                </a>
+
+                <a href="/control.html" class="nav-link">
+                    Device Control
+                </a>
+
+                <a href="/collection.html" class="nav-link">
+                    Collections
+                </a>
+
+                <a href="/traces.html" class="nav-link">
+                    Event Traces
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>IoT Scenario 04</p>
+                <span>Waste Management</span>
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <div class="topline">
+
+                <p class="eyebrow">IOT LAB / WASTE MANAGEMENT</p>
+
+                <button
+                    class="btn-primary"
+                    id="refresh-dashboard"
+                    type="button">
+                    Refresh Dashboard
+                </button>
+
+            </div>
+
+
+            <!-- DASHBOARD TITLE -->
+            <section class="page-heading">
+
+                <p class="section-label">WASTE MANAGEMENT SYSTEM</p>
+
+                <h1 class="page-title">
+                    Dashboard Overview
+                </h1>
+
+                <p class="page-description">
+                    Monitor waste bins and prioritise collections.
+                </p>
+
+            </section>
+
+
+            <!-- SYSTEM STATUS -->
+            <section class="section-block">
+
+                <article class="card statusbar">
+
+                    <div class="status-left">
+                        <span class="dot" id="connection-dot"></span>
+                        <strong>Dashboard Status</strong>
+                    </div>
+
+                    <span
+                        id="system-status"
+                        class="muted"
+                        role="status">
+                        Waiting for backend connection
+                    </span>
+
+                </article>
+
+            </section>
+
+
+            <!-- SUMMARY -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">OVERVIEW</p>
+                        <h2>Waste Management Overview</h2>
+                    </div>
+                </div>
+
+                <div class="summary-grid">
+
+                    <article class="card metric">
+                        <p class="card-label">Total Bins</p>
+                        <h2 id="total-bins">--</h2>
+                        <span class="muted-text">Registered waste bins</span>
+                    </article>
+
+                    <article class="card metric">
+                        <p class="card-label">Normal Bins</p>
+                        <h2 id="normal-bins">--</h2>
+                        <span class="muted-text">Operating normally</span>
+                    </article>
+
+                    <article class="card metric">
+                        <p class="card-label">Attention Required</p>
+                        <h2 id="attention-bins">--</h2>
+                        <span class="muted-text">Bins requiring attention</span>
+                    </article>
+
+                    <article class="card metric">
+                        <p class="card-label">Active Alerts</p>
+                        <h2 id="active-alerts">--</h2>
+                        <span class="muted-text">Reported alerts</span>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- PRIORITY BINS -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">BIN MONITORING</p>
+                        <h2>Priority Collection</h2>
+                        <p class="muted-text">
+                            Bins that should be checked first.
+                        </p>
+                    </div>
+
+                    <a href="/bins.html">View all bins →</a>
+                </div>
+
+                <div id="dashboard-bins" class="summary-grid">
+
+                    <article class="card">
+                        <p>Waiting for bin data...</p>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- RECENT ALERTS -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">ALERT MONITORING</p>
+                        <h2>Recent Alerts</h2>
+                    </div>
+
+                    <a href="/alert.html">View all alerts →</a>
+                </div>
+
+                <article class="card">
+
+                    <div class="table-container">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Bin ID</th>
+                                    <th>Alert Type</th>
+                                    <th>Reading</th>
+                                    <th>Severity</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="dashboard-alerts">
+                                <tr>
+                                    <td colspan="4">Waiting for alert data...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- COLLECTION HISTORY -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">COLLECTION MANAGEMENT</p>
+                        <h2>Recent Collections</h2>
+                    </div>
+
+                    <a href="/collection.html">View collections →</a>
+                </div>
+
+                <article class="card">
+
+                    <div class="table-container">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Collection ID</th>
+                                    <th>Bin ID</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="dashboard-collections">
+                                <tr>
+                                    <td colspan="4">Waiting for collection data...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- LATEST TELEMETRY -->
+            <section class="section-block">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="section-label">DEVICE MONITORING</p>
+                        <h2>Latest Telemetry Event</h2>
+                    </div>
+                </div>
+
+                <article class="card">
+
+                    <div class="summary-grid">
+
+                        <div class="feedback-item">
+                            <span>Bin ID</span>
+                            <strong id="latest-bin">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Event ID</span>
+                            <strong id="latest-event">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Fill Level</span>
+                            <strong id="latest-fill">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Temperature</span>
+                            <strong id="latest-temperature">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Weight</span>
+                            <strong id="latest-weight">--</strong>
+                        </div>
+
+                        <div class="feedback-item">
+                            <span>Lid Status</span>
+                            <strong id="latest-lid">--</strong>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <p
+                    id="dashboard-error"
+                    class="error-message"
+                    role="alert"
+                    aria-live="polite">
+                </p>
+
+            </section>
+
+
+            <!-- FOOTER -->
+            <footer class="page-footer">
+                <span>IoT Lab · Scenario 04</span>
+                <span>Waste Management System</span>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="/scripts/dashboard.js"></script>
+
+</body>
+</html>

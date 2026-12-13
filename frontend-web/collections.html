@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collections | WasteTrack</title>
+    <link rel="stylesheet" href="/assets/styles/main.css">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Waste<span>Track</span></h2>
+            <p>IoT Management System</p>
+        </div>
+
+        <nav class="navigation">
+            <a href="/">Dashboard</a>
+            <a href="/bins.html">Bin Monitoring</a>
+            <a href="/alerts.html">Alerts</a>
+            <a href="/control.html">Device Control</a>
+            <a href="/collections.html" class="active">Collections</a>
+            <a href="/traces.html">Event Traces</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>IoT Scenario 04</p>
+            <p>Waste Management</p>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="top-header">
+
+            <div>
+                <p class="eyebrow">Waste Management System</p>
+                <h1>Collection Management</h1>
+                <p>Review waste collection records and updated bin conditions.</p>
+            </div>
+
+            <button id="refresh-collections" type="button">
+                Refresh Records
+            </button>
+
+        </header>
+
+
+        <!-- COLLECTION SUMMARY -->
+
+        <section class="dashboard-section">
+
+            <h2>Collection Overview</h2>
+
+            <div class="summary-grid">
+
+                <article class="summary-card">
+                    <p>Total Collections</p>
+                    <h2 id="total-collections">--</h2>
+                    <span>Recorded collections</span>
+                </article>
+
+                <article class="summary-card normal-card">
+                    <p>Completed</p>
+                    <h2 id="completed-collections">--</h2>
+                    <span>Successfully completed</span>
+                </article>
+
+                <article class="summary-card warning-card">
+                    <p>Pending</p>
+                    <h2 id="pending-collections">--</h2>
+                    <span>Awaiting confirmation</span>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- SEARCH -->
+
+        <section class="content-card">
+
+            <h2>Search Collection Records</h2>
+
+            <label for="collection-search">Search by Collection ID or Bin ID</label>
+
+            <input
+                type="search"
+                id="collection-search"
+                placeholder="Example: COL-01 or BIN-01"
+            >
+
+        </section>
+
+
+        <!-- COLLECTION HISTORY -->
+
+        <section class="dashboard-section">
+
+            <h2>Collection History</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Collection ID</th>
+                            <th>Bin ID</th>
+                            <th>Collection Time</th>
+                            <th>Previous Fill</th>
+                            <th>Updated Fill</th>
+                            <th>Alert Status</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="collections-table-body">
+
+                        <tr>
+                            <td colspan="7">
+                                Waiting for collection records from backend.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p
+                id="collections-error"
+                class="error-message"
+                role="alert"
+                aria-live="polite">
+            </p>
+
+        </section>
+
+
+        <!-- LATEST COLLECTION RESULT -->
+
+        <section class="dashboard-section">
+
+            <h2>Latest Collection Result</h2>
+
+            <article class="event-card">
+
+                <div>
+                    <p>Collection ID</p>
+                    <h3 id="latest-collection-id">--</h3>
+                </div>
+
+                <div>
+                    <p>Bin ID</p>
+                    <h3 id="latest-bin-id">--</h3>
+                </div>
+
+                <div>
+                    <p>Collection Time</p>
+                    <h3 id="latest-collection-time">--</h3>
+                </div>
+
+                <div>
+                    <p>Updated Fill Level</p>
+                    <h3 id="latest-fill-level">--</h3>
+                </div>
+
+                <div>
+                    <p>Alert Status</p>
+                    <h3 id="latest-alert-status">--</h3>
+                </div>
+
+                <div>
+                    <p>Collection Result</p>
+                    <h3 id="latest-result">--</h3>
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <!-- COLLECTION REQUIREMENTS -->
+
+        <section class="content-card">
+
+            <h2>Collection Process</h2>
+
+            <ol>
+                <li>Identify a bin requiring collection.</li>
+                <li>Record the collection event.</li>
+                <li>Update the bin fill level.</li>
+                <li>Clear the relevant collection alert.</li>
+                <li>Display the updated result on the dashboard.</li>
+            </ol>
+
+        </section>
+
+
+        <footer class="footer">
+            <p>WasteTrack | IoT Scenario 04</p>
+            <p>Collection Management</p>
+        </footer>
+
+    </main>
+
+
+    <script type="module" src="/scripts/collections.js"></script>
+
+</body>
+</html>
