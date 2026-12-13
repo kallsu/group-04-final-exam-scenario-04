@@ -209,3 +209,13 @@
         grid-template-columns: 1fr;
     }
 }
+/* S04 status badges and connection dot (used by the S04 page scripts). */
+.s04-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.s04-critical { background: #fde2e1; color: #a61b1b; }
+.s04-warning { background: #fff1d6; color: #8a5a00; }
+.s04-normal, .s04-completed { background: #dcf5e3; color: #1d6b38; }
+.s04-open { background: #e6ecf8; color: #2b4a8b; }
+.dot.s04-online { background: #2e9b55; }
+.dot.s04-offline { background: #c0392b; }
+.error-message { color: #a61b1b; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
