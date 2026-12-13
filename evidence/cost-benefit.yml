@@ -22,7 +22,7 @@
   "one_time_cost": {
     "value": null,
     "currency": "THB",
-    "source": "Actual development hours have not been collected from all five members yet, and no labour rate has been sourced."
+    "source": "Development time: about 10 to 15 hours for each of the five members, or 50 to 75 hours in total. Hours were not tracked during the project. The range is from memory and was reported by Creyvc for the group. No labour rate has been sourced, so no cost is calculated."
   },
   "annual_operating_cost": {
     "value": null,
@@ -40,7 +40,7 @@
   "annual_net_benefit": null,
   "simple_payback_years": null,
   "missing_inputs": [
-    "Actual development hours of each member",
+    "Exact development hours of each member",
     "How often staff do this check",
     "Labour cost with a source",
     "Deployment and operating costs",
