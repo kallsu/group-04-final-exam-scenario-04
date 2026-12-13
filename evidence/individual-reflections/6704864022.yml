@@ -3,21 +3,39 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "I worked on the frontend dashboard: the pages for the overview, bins, alerts, device control and collections, and their styling. I worked on my own branch, reviewed my changes, committed them and pushed them to GitHub. I decided to keep the original red, white and black design. My teammate later connected the pages to the API in PR #19.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "frontend-web/index.html",
+        "frontend-web/control.html",
+        "frontend-web/assets/styles/main.css"
       ]
     },
     {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "topic": "How I used AI",
+      "reflection": "I used ChatGPT (GPT-6) from 10 to 13 December to understand my tasks, write and fix frontend code, and get help with Git commands. I also used Gemini (Gemini 3) to support my project work. I reviewed the suggested code, adjusted it to our project and checked which functions the other files needed. I answered questions about my work in my own words, and Claude Code put my answers into these two evidence files.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "evidence/ai-use/6704864022.yml"
+      ]
+    },
+    {
+      "topic": "Problems and fixes",
+      "reflection": "At first I worked in the wrong project folder, so some Git commands did not work as expected. Later, my replacement of common.js removed some of the original content. I checked the imports to find which functions the other files needed, put them back and committed the fix in PR #18.",
+      "evidence_refs": [
+        "frontend-web/scripts/common.js",
+        "frontend-web/scripts/http.js"
+      ]
+    },
+    {
+      "topic": "What I would improve",
+      "reflection": "Next time I will check the project folder and branch before I start, and read the existing code and API structure before replacing files. I want to test the frontend with the real backend instead of only checking the code in the Terminal. I will also keep better records of my AI prompts, code changes and test results.",
+      "evidence_refs": [
+        "frontend-web/scripts/s04-api.js"
       ]
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-01",
+    "AI-02"
   ],
   "integrity_confirmation": true
 }

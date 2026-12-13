@@ -3,20 +3,44 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic scenario telemetry payload",
-      "response_excerpt": "Use a numeric value",
+      "date_utc": "2026-12-10T11:42:26Z",
+      "task_ref": "US-01 frontend dashboard, PR #13",
+      "tool": "ChatGPT",
+      "model": "GPT-6",
+      "purpose": "Understand my frontend tasks and get help with the dashboard code",
+      "prompt_excerpt": "my part is frontend. tell me what I need to do, add, or change in frontend",
+      "response_excerpt": "Summary: explained what to add or change in the frontend, and gave code examples and step-by-step instructions.",
       "decision": "adapted",
-      "reason": "Aligned the payload with the S04-X20 fixture",
-      "output_used": "Synthetic temperature fixture",
-      "verification_method": "Compare the suggested fields with S04-X20",
-      "verification_result": "Synthetic example result",
+      "reason": "I adjusted the suggested code to our project structure. I kept the original red, white and black design, so I did not change the main design.",
+      "output_used": "Parts of the frontend JavaScript and the page files in PR #13.",
+      "verification_method": "I reviewed the code, compared it with the original files and used Git to review my changes before committing.",
+      "verification_result": "I found some problems during the process and corrected them before saving my final changes. I checked the code in the Terminal, not with the real backend.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
+        "frontend-web/index.html",
+        "frontend-web/bins.html",
+        "frontend-web/assets/styles/main.css"
+      ],
+      "limitations": "I used ChatGPT from 10 to 13 December. I did not record the exact chat time, so date_utc is the time of my first dashboard commit. In PR #13 the pages were not connected to the API yet."
+    },
+    {
+      "id": "AI-02",
+      "date_utc": "2026-12-13T15:01:57Z",
+      "task_ref": "Shared frontend scripts, PR #18",
+      "tool": "ChatGPT",
+      "model": "GPT-6",
+      "purpose": "Correct common.js and the API request functions in http.js",
+      "prompt_excerpt": "give me the correct common.js",
+      "response_excerpt": "Summary: gave code for the shared functions, with explanations and steps.",
+      "decision": "adapted",
+      "reason": "My earlier replacement of common.js had removed some of the original content. I kept the functions that the other JavaScript files needed.",
+      "output_used": "The helper functions in common.js and the request functions in http.js.",
+      "verification_method": "I checked the imports in the other JavaScript files and compared the code with the original files.",
+      "verification_result": "The imports showed which functions were missing. I put the required helper functions back and committed the fix in PR #18.",
+      "evidence_refs": [
+        "frontend-web/scripts/common.js",
+        "frontend-web/scripts/http.js"
+      ],
+      "limitations": "I did not record the exact chat time, so date_utc is the time of the commit. I did not test the fix with the real backend."
     }
   ]
 }
