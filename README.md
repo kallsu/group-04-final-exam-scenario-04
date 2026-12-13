@@ -70,6 +70,72 @@ For the assessed prototype, adapt the application-side transport to `test.mosqui
 
 Document the prototype injection, raw and processed lookups, 390 px browser view, authorised command, separate reported state referencing the command ID, and run-scoped reset. Use the [synthetic cases](fixtures/scenario-cases.yml) and preserve the observables when adapting the baseline.
 
+### Run the bins on the local broker
+
+The simulator and the fixture injector use port 18884 with `--local`, so start the stack with that MQTT port. Python needs the packages in [requirements.txt](requirements.txt). A database volume created before the S04 tables were added does not have them, so use a new project name as below.
+
+```sh
+python -m pip install -r requirements.txt
+LESSON11_MQTT_PORT=18884 docker compose -p s04-demo up -d --build --wait
+python -m tools.bin_simulator --local --run-id synthetic-run-01 --scenario full
+```
+
+In PowerShell, run `$env:LESSON11_MQTT_PORT="18884"` first, then the Compose command without the prefix. Use a new terminal for the test commands, because they expect the default port.
+
+The simulator publishes BIN-01 and BIN-02 every five seconds until Ctrl+C. The scenarios are `normal`, `full`, `hot`, `heavy` and `open`. With `open`, the lid closes by itself after 30 s.
+
+### Publish a fixture and follow it
+
+The fixtures carry fixed timestamps from 25 November 2026, so simulator readings count as newer. To see a fixture as the latest bin reading, publish it on a fresh or reset run before starting the simulator. Looking it up by event ID works at any time.
+
+```sh
+python -m tools.fixture_injector S04-X20 --local --run-id synthetic-run-01
+curl http://127.0.0.1:18000/api/v1/s04/events/s04-trace-01
+docker compose -p s04-demo exec postgres psql -U telemetry -d telemetry -c "SELECT raw_event FROM raw_telemetry_events WHERE event_id = 's04-trace-01'" -c "SELECT event_id, metric, numeric_value, unit, status FROM telemetry_events WHERE event_id = 's04-trace-01'"
+```
+
+The API and the typed row show `90` and `%` with the same event ID. The [traces page](http://127.0.0.1:18080/traces.html) lists each stage for that event ID.
+
+To watch the messages from a separate client, run this before publishing:
+
+```sh
+docker compose -p s04-demo exec public-broker mosquitto_sub -q 1 -v -t '128-354/s04/synthetic-run-01/#'
+```
+
+### Send a command and read the reported state
+
+Keep the simulator running with the matching scenario. The commands are `compact` (`full`), `activate alarm` (`hot`), `lock deposits` (`heavy`) and `close lid` (`open`). The credential is a public teaching value.
+
+```sh
+curl -X POST http://127.0.0.1:18000/api/v1/s04/bins/BIN-01/commands -H 'Authorization: Bearer s04-demo-operator' -H 'Content-Type: application/json' -d '{"command": "compact"}'
+curl http://127.0.0.1:18000/api/v1/s04/bins/BIN-01/commands/<command_id>
+curl http://127.0.0.1:18000/api/v1/s04/bins
+```
+
+The first call returns a `command_id`. The second shows `observed` with the reported state once the bin answers, or `timed_out` after 10 s. The [API guide](backend-api/README.md) covers roles, safety limits, alerts and collections.
+
+### Reset one run
+
+Stop the simulator, then clear only this run. The last command removes the demo stack and its database.
+
+```sh
+curl -X POST http://127.0.0.1:18000/api/v1/s04/runs/synthetic-run-01/reset -H 'Authorization: Bearer s04-demo-operator'
+docker compose -p s04-demo down --volumes
+```
+
+### Use the external broker
+
+Without `--local`, the simulator and the injector connect to `test.mosquitto.org:1883`. Give the stack the same broker and a fresh run ID. Send only synthetic data.
+
+```sh
+export S04_RUN_ID="$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+S04_MQTT_HOST=test.mosquitto.org docker compose -p s04-public up -d --build --wait
+python -m tools.fixture_injector S04-X20 --run-id "$S04_RUN_ID"
+python -m tools.bin_simulator --run-id "$S04_RUN_ID" --scenario full
+```
+
+Stop the simulator with Ctrl+C and run `docker compose -p s04-public down --volumes` at the end. [Two recorded runs](tests/observations/public-broker.yml) show the expected results.
+
 ## Project materials
 
 - [Simulator configuration](configurations/) and source for [devices](devices/), [sensors](sensors/), [actuators](actuators/), [Environment](environment/), [Gateway](gateway/), [ingestion](ingestion/), [API](backend-api/) and [dashboard](frontend-web/)

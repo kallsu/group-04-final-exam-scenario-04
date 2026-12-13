@@ -1,0 +1,87 @@
+case: S04-C20
+story: US-01
+acceptance_criterion: AC-01
+requirement_id: S04-R20
+fixture: S04-X20
+also_checked:
+  - AC-03 alarm command from the phone layout
+  - AC-11 compact command and reported state
+  - AC-16 error message in the phone layout
+outcome: passed in both runs
+observer: Claude Code at Creyvc's request
+application_source: "3246afc5c76b19810a33b6b89d465983d584ed4a"
+expected: >
+  One raw and one SQL row with source event ID s04-trace-01 and processed
+  90 %. The phone browser shows the same ID, value and unit.
+environment: >
+  Two separate Compose projects built from main, each with an empty
+  PostgreSQL database and a fresh random run ID. Ingestion, backend,
+  simulator, injector and subscriber used test.mosquitto.org:1883. Only
+  synthetic readings were sent.
+browser:
+  name: Google Chrome 158.0.8127.108, headless
+  profile: emulated phone with touch, 390 x 844 px, device scale factor 3
+  orientation: portrait
+procedure:
+  - Start the stack as in the README section "Use the external broker", with a new run ID.
+  - Connect a separate MQTT client with client ID s04-<run_id>-observer to 128-354/s04/<run_id>/# at QoS 1.
+  - Check that s04-trace-01 has no raw row, no SQL row and returns HTTP 404.
+  - Publish S04-X20 once with tools/fixture_injector.py. Read the raw row, SQL row and API.
+  - Reload the dashboard in the phone profile and read the event.
+  - Run the simulator with the full scenario and tap Turn ON for the compactor. Repeat with the hot scenario and Activate Alarm.
+  - Stop PostgreSQL, read the error on the dashboard, start PostgreSQL and read the event again.
+  - Remove the project with its database.
+runs:
+  - run_id: c72c4012e28d4cc6acbcd5f386aae503
+    before: {raw_rows: 0, sql_rows: 0, http: 404}
+    mqtt_observed_utc: "2026-12-13T15:36:00.299133Z"
+    raw_received_utc: "2026-12-13T15:36:00.300638Z"
+    after: {raw_rows: 1, sql_rows: 1, http: 200}
+    dashboard: {bin: BIN-01, event_id: s04-trace-01, value: "90 %", status: accepted}
+    commands:
+      - command: compact
+        command_id: 440cc92c-7c96-43c2-92c8-7ea17885c175
+        command_observed_utc: "2026-12-13T15:36:20.892617Z"
+        state_observed_utc: "2026-12-13T15:36:21.291861Z"
+        reported_state: "on"
+        effect: fill level 90 % to 65 %
+      - command: activate alarm
+        command_id: 9c7a350c-9ae6-47ac-a176-79c0bcddb90c
+        command_observed_utc: "2026-12-13T15:36:43.622963Z"
+        state_observed_utc: "2026-12-13T15:36:43.959912Z"
+        reported_state: "on"
+        effect: High temperature alert with 65 deg C and its event ID on the alerts page
+    database_stopped: {http: 503, code: service_unavailable}
+    after_restart: {http: 200, event_id: s04-trace-01, value: 90, unit: "%"}
+  - run_id: 421bcc874b684e30b56903f1fb52566d
+    before: {raw_rows: 0, sql_rows: 0, http: 404}
+    mqtt_observed_utc: "2026-12-13T15:37:35.193315Z"
+    raw_received_utc: "2026-12-13T15:37:35.193020Z"
+    after: {raw_rows: 1, sql_rows: 1, http: 200}
+    dashboard: {bin: BIN-01, event_id: s04-trace-01, value: "90 %", status: accepted}
+    commands:
+      - command: compact
+        command_id: 72f3129a-71a2-41d7-89c2-ff4f031b097f
+        command_observed_utc: "2026-12-13T15:37:55.261058Z"
+        state_observed_utc: "2026-12-13T15:37:55.460789Z"
+        reported_state: "on"
+        effect: fill level 90 % to 65 %
+      - command: activate alarm
+        command_id: ef27a11a-b94d-4d95-8c0a-7dd1f788cf0d
+        command_observed_utc: "2026-12-13T15:38:17.804319Z"
+        state_observed_utc: "2026-12-13T15:38:18.185821Z"
+        reported_state: "on"
+        effect: High temperature alert with 65 deg C and its event ID on the alerts page
+    database_stopped: {http: 503, code: service_unavailable}
+    after_restart: {http: 200, event_id: s04-trace-01, value: 90, unit: "%"}
+phone_layout: >
+  On the dashboard and control pages the page width stayed at 390 px and no
+  element reached past the screen edge. The command result and reported state
+  were visible on the control page. With the database stopped, the dashboard
+  showed "Telemetry data is temporarily unavailable. Please try again shortly."
+limitations:
+  - The phone was emulated in desktop Chrome. No real phone was used.
+  - The lock deposits and close lid commands were not repeated on the public broker.
+  - The database error appears below the last values, which stay on the page.
+  - Once the simulator runs, the dashboard's latest event is usually a simulator reading, so S04-X20 was read before starting it.
+  - The traces page is wider than 390 px and was not part of these runs.
