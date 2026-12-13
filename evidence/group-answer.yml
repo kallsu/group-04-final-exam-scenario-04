@@ -1,11 +1,13 @@
 {
-  "architecture": "Gateway carries device events to ingestion, PostgreSQL and the dashboard.",
+  "architecture": "A simulator runs two synthetic bins, BIN-01 and BIN-02, and publishes fill level, temperature, weight and lid status as QoS 1 JSON on 128-354/s04/{run_id}/telemetry/{device_id}. Ingestion checks each message, stores the raw payload in raw_telemetry_events, then converts it and stores the typed reading in telemetry_events. The two writes are separate transactions, so a failed typed write leaves the raw row for tracing. Each stage is also recorded in ingestion_trace_events. The FastAPI backend reads PostgreSQL and works out the alerts. It publishes authorised commands on the command topic. The bin reports its result on the state topic, and the backend stores that report separately from the command. Nginx serves the dashboard pages and forwards /api to the backend. The broker is the local Compose broker by default, and S04_MQTT_HOST, S04_MQTT_PORT and S04_RUN_ID select another broker and run. The Lesson 11 devices and Gateway still run beside the bins and use their own topics.",
   "requirements": [
     {
       "id": "US-01",
-      "implementation": "The backend serves one reading by its source event ID (GET /api/v1/s04/events/{event_id}) and the newest fill, temperature, weight and lid readings of both bins (GET /api/v1/s04/bins). Every value keeps its event ID, unit and time. The dashboard does not read these endpoints yet.",
+      "implementation": "The backend serves one reading by its source event ID (GET /api/v1/s04/events/{event_id}) and the newest fill, temperature, weight and lid readings of both bins (GET /api/v1/s04/bins). Every value keeps its event ID, unit and time. The dashboard shows both bins and the newest event with its ID, value, unit and status, and fits a 390 px wide screen. Two clean runs over test.mosquitto.org each stored one raw and one typed row and showed s04-trace-01 with 90 % on the dashboard.",
       "evidence_refs": [
         "backend-api/app/routes/telemetry_routes.py",
+        "frontend-web/scripts/dashboard.js",
+        "tests/observations/public-broker.yml",
         "backend-api/app/routes/bin_overview_routes.py",
         "tests/test_s04_read_api.py",
         "tests/test_s04_bin_overview.py"
@@ -23,9 +25,13 @@
     },
     {
       "id": "US-03",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "The simulator starts a timer when a lid opens and closes the lid at its next check once 30 s have passed. Two recorded runs showed the lid open at the 29-second check and closed at the 30-second check, without a command. An operator can also send close lid, and the bin then reports closed. The dashboard shows the lid state, but not the event ID of each lid reading.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "devices/smart_bin.py",
+        "gateway/bin_mqtt.py",
+        "tools/bin_simulator.py",
+        "tests/test_lid_timer.py",
+        "tests/observations/lid-timer.yml"
       ]
     },
     {
@@ -61,17 +67,21 @@
     },
     {
       "id": "US-07",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "implementation": "Not measured yet. The fixed task is to choose the bin to collect when BIN-01 is 90 % full and BIN-02 is 30 % full, both at 80 kg. The correct answer is BIN-01. The times in cost-benefit.yml are still placeholders and are not results.",
       "evidence_refs": [
-        "SCENARIO.md"
+        "evidence/cost-benefit.yml",
+        "fixtures/scenario-cases.yml"
       ]
     }
   ],
-  "baseline_differences": "Lesson 11 starter simulates connected-home sensors, manual AC/fan commands, SQL telemetry and browser views. Extend its pattern to a reusable bin model with fill, temperature, weight and lid controls, timed closure, alerts and collection records; no physical compactor or route service is required.",
+  "baseline_differences": "Lesson 11 simulates connected-home sensors with manual AC and fan commands, and keeps the raw and typed reading on one SQL row. We added a reusable bin model with fill, temperature, weight and lid readings, a compactor, warning alarm, deposit lock and lid motor, and a 30 s lid timer. We also added scoped S04 topics, separate raw and typed tables, commands limited by role and safety rules, reported state matched by command ID, full, hot, heavy and lid-open alerts, collection records, a reset for one run, and a safe 503 when the database is down. The Lesson 11 parts still run.",
   "startup_refs": [
     "README.md",
-    "compose.yaml"
+    "compose.yaml",
+    "backend-api/README.md",
+    "tools/bin_simulator.py",
+    "tools/fixture_injector.py"
   ],
-  "responsible_data_handling": "Use synthetic bin and collection IDs without household or worker identities; role-limit controls and retain only needed collection history.",
-  "limitations": "This example does not report a completed prototype."
+  "responsible_data_handling": "All bins, readings, run IDs and collection IDs are synthetic. A collection record holds only its ID, bin, run, time, fill level before and after, and source event ID. It names no worker or household. Commands, collections and reset need the operator role, which the backend checks from a hashed credential: a viewer gets 403 and a missing credential gets 401. The credentials are public teaching values and are not real authentication. Reading bin data needs no login. Database errors return a general message and the log keeps only the error type. The reset removes the rows of one run, so its data need not be kept.",
+  "limitations": "The public broker runs covered the S04-X20 reading, compact and the alarm. The other commands were checked on the local broker only. The pages were checked in Chrome with a 390 px wide phone profile, not on a real phone. The traces table is wider than that screen. When the database is down, the pages show an error but keep the last values on screen. The US-07 times have not been measured. Readings sent while the database is down are lost, because ingestion does not retry. Freshness counts from when the server stored a reading, so a late reading can count as fresh. The lid closes at the simulator's next check, so a longer interval delays it. The bins are simulated and no physical device was tested."
 }
