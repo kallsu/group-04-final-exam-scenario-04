@@ -85,3 +85,46 @@ limitations:
   - The database error appears below the last values, which stay on the page.
   - Once the simulator runs, the dashboard's latest event is usually a simulator reading, so S04-X20 was read before starting it.
   - The traces page is wider than 390 px and was not part of these runs.
+
+# Added after the website changes in PR #24. The text above describes the first two runs.
+retest:
+  reason: The dashboard layout and error display changed, so the affected checks were repeated.
+  application_source: "b356b22c84b267c19777fa08d41e5f738b71e75b"
+  observer: Claude Code at Creyvc's request
+  procedure: >
+    Same environment, browser profile and steps as above, with two new run IDs
+    and empty databases. Lock Bin (heavy scenario) and Close Lid (open
+    scenario) were added.
+  outcome: passed in both runs
+  runs:
+    - run_id: c9cac7b2a1a34a08a02a2d38c295b2f0
+      before: {raw_rows: 0, sql_rows: 0, http: 404}
+      mqtt_observed_utc: "2026-12-13T16:22:12.204661Z"
+      raw_received_utc: "2026-12-13T16:22:12.207251Z"
+      after: {raw_rows: 1, sql_rows: 1, http: 200}
+      dashboard: {bin: BIN-01, event_id: s04-trace-01, sensor: Fill level, value: "90 %", status: accepted}
+      commands:
+        - {command: compact, command_id: 0081aed8-cee2-4f36-a40a-3ef8f21e75d3, command_observed_utc: "2026-12-13T16:22:32.735103Z", state_observed_utc: "2026-12-13T16:22:33.112367Z", reported_state: "on"}
+        - {command: activate alarm, command_id: 65f623ba-9aee-47b1-b7e8-97bdc775a03e, command_observed_utc: "2026-12-13T16:22:55.411235Z", state_observed_utc: "2026-12-13T16:22:55.795200Z", reported_state: "on"}
+        - {command: lock deposits, command_id: 10e20195-e11d-471e-944c-e52ea7694c80, command_observed_utc: "2026-12-13T16:23:18.061470Z", state_observed_utc: "2026-12-13T16:23:18.324391Z", reported_state: "locked"}
+        - {command: close lid, command_id: 562799d1-9674-4385-abb2-72889c4f3cb9, command_observed_utc: "2026-12-13T16:23:40.745050Z", state_observed_utc: "2026-12-13T16:23:40.939294Z", reported_state: "closed"}
+      database_stopped: {http: 503, code: service_unavailable}
+      after_restart: {http: 200, event_id: s04-trace-01, value: 90, unit: "%"}
+    - run_id: b230be4d5ac94cf6a133761528362d44
+      before: {raw_rows: 0, sql_rows: 0, http: 404}
+      mqtt_observed_utc: "2026-12-13T16:24:27.980898Z"
+      raw_received_utc: "2026-12-13T16:24:27.981178Z"
+      after: {raw_rows: 1, sql_rows: 1, http: 200}
+      dashboard: {bin: BIN-01, event_id: s04-trace-01, sensor: Fill level, value: "90 %", status: accepted}
+      commands:
+        - {command: compact, command_id: 7567e049-bd2e-4521-bd04-6bec86b1190d, command_observed_utc: "2026-12-13T16:24:48.313705Z", state_observed_utc: "2026-12-13T16:24:48.506520Z", reported_state: "on"}
+        - {command: activate alarm, command_id: 5b1e1d31-173d-453e-b937-29cf58316673, command_observed_utc: "2026-12-13T16:25:10.981096Z", state_observed_utc: "2026-12-13T16:25:11.182396Z", reported_state: "on"}
+        - {command: lock deposits, command_id: 920e9326-34b6-4248-a46b-a4d68a4b0865, command_observed_utc: "2026-12-13T16:25:33.667644Z", state_observed_utc: "2026-12-13T16:25:34.020169Z", reported_state: "locked"}
+        - {command: close lid, command_id: 6f7807a9-bcea-47f9-aaca-92601072b215, command_observed_utc: "2026-12-13T16:25:56.321940Z", state_observed_utc: "2026-12-13T16:25:56.645773Z", reported_state: "closed"}
+      database_stopped: {http: 503, code: service_unavailable}
+      after_restart: {http: 200, event_id: s04-trace-01, value: 90, unit: "%"}
+  phone_layout: >
+    The dashboard and control pages stayed 390 px wide with nothing past the
+    screen edge. With the database stopped, the error was shown near the top of
+    the dashboard, with the time of the last values.
+  limitation: The phone was emulated in desktop Chrome. No real phone was used.

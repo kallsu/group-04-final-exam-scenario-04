@@ -250,6 +250,67 @@
         "evidence/group-answer.yml"
       ],
       "limitations": "The phone was emulated in Chrome. Lock deposits and close lid were not tested on the public broker."
+    },
+    {
+      "id": "AI-13",
+      "date_utc": "2026-12-13T15:43:56Z",
+      "task_ref": "US-07 / AC-17, S04-X30 and S04-X31, PRs #21 and #23",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Prepare the stopwatch test and fill in the cost-benefit file",
+      "prompt_excerpt": "but can u do it? for us? if u can't do it can u tell us how like clear step by step or can one person do it?",
+      "response_excerpt": "Said it could not do the timing or make up times, because they must come from a real person. Gave steps for one person and set up the dashboard with the task data.",
+      "decision": "adopted",
+      "reason": "The scenario asks for two observed times, so the numbers had to come from us.",
+      "output_used": "The test steps, the text of evidence/cost-benefit.yml and the US-07 part of group-answer.yml.",
+      "verification_method": "I reported the stopwatch times and the group's hours. Claude Code calculated prototype minus baseline and ran python tools/project.py check.",
+      "verification_result": "5 s on paper and 7 s on the dashboard, a difference of +2 s, so the dashboard did not save time. The check passed.",
+      "evidence_refs": [
+        "evidence/cost-benefit.yml",
+        "evidence/group-answer.yml"
+      ],
+      "limitations": "Each method was timed once. The hours are a range from memory. Claude Code could not check the times or the hours."
+    },
+    {
+      "id": "AI-14",
+      "date_utc": "2026-12-13T16:01:48Z",
+      "task_ref": "F-01 / AC-13, S04-X23, PR #22",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Add the missing reset and second run to F-01",
+      "prompt_excerpt": "F-01 reset and second run [...] can u do this for me?",
+      "response_excerpt": "Both rounds passed. The reset between them removed 1 raw row, 1 SQL row and 12 trace rows.",
+      "decision": "adopted",
+      "reason": "The scenario asks for a reset and a rerun, and the first F-01 record had only one run.",
+      "output_used": "The rerun section of tests/observations/f01.yml and the F-01 rerun text in debugging.yml.",
+      "verification_method": "Claude Code published S04-X23 twice in each round, with a separate MQTT subscriber, and read the row counts, API and trace before and after.",
+      "verification_result": "Each round had 2 messages, 1 raw row, 1 SQL row and a recorded duplicate.",
+      "evidence_refs": [
+        "tests/observations/f01.yml",
+        "evidence/debugging.yml"
+      ],
+      "limitations": "F-01 is my teammate's case. They did the first run, and Claude Code did this rerun."
+    },
+    {
+      "id": "AI-15",
+      "date_utc": "2026-12-13T16:11:59Z",
+      "task_ref": "US-01, US-03, US-06 dashboard fixes, PR #24",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Fix the website problems found in the review and test again",
+      "prompt_excerpt": "Small website fixes [...] fix this they agree",
+      "response_excerpt": "Fixed the event IDs, error display, traces page width, alert selection and page design, and removed three unused files.",
+      "decision": "adopted",
+      "reason": "The dashboard could show an event ID next to a different reading, and my teammates agreed to the fixes.",
+      "output_used": "The changes in frontend-web, both READMEs and the retest section of tests/observations/public-broker.yml.",
+      "verification_method": "Claude Code tested the pages in Chrome at 390 px on the local broker. After the merge it did two new runs on test.mosquitto.org with all four commands and a database stop.",
+      "verification_result": "All checks passed. Each reading shows its own event ID, and the dashboard showed s04-trace-01 with 90 % in both public runs.",
+      "evidence_refs": [
+        "frontend-web/scripts/dashboard.js",
+        "frontend-web/scripts/s04-api.js",
+        "tests/observations/public-broker.yml"
+      ],
+      "limitations": "Claude Code wrote the fixes. My teammates built the original pages and connected them to the API. No real phone was used."
     }
   ]
 }
