@@ -3,12 +3,15 @@
     {
       "id": "F-01",
       "student_id": "6704864015",
-      "trigger": "S04-X23: Publish same event ID twice",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
+      "trigger": "S04-X23: Published the same event s04-failure-01 twice with QoS 1 to 128-354/s04/synthetic-run-01/telemetry/BIN-01. An independent MQTT subscriber received both identical payloads.",
+      "observed": "Before publication, the API returned HTTP 404. After publishing twice, raw_telemetry_events contained exactly 1 row and telemetry_events contained exactly 1 row. The API returned HTTP 200 with fill_level 90%, status accepted. The ingestion trace contained 12 rows, ending with raw_duplicate and outcome duplicate.",
+      "diagnosis": "The ingestion pipeline detected the repeated event ID during raw storage. The first message completed transformation and database insertion. The second message was recorded as raw_duplicate without proceeding to another transformation or database insertion.",
+      "rerun_outcome": "The initial API request returned HTTP 500 because get_reading was missing. After merging the latest main branch, HTTP 503 occurred with UndefinedColumn. Starting a separate Docker Compose project named s04f01-fresh with a fresh database resolved the setup problem. The duplicate-delivery test then passed with two MQTT deliveries, one raw row, one SQL row and a recorded duplicate outcome. No additional independent test run was performed.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "fixtures/scenario-cases.yml",
+        "tests/observations/f01.yml",
+        "ingestion/worker.py",
+        "ingestion/database.py"
       ]
     },
     {
