@@ -3,20 +3,213 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic scenario telemetry payload",
-      "response_excerpt": "Use a numeric value",
-      "decision": "adapted",
-      "reason": "Aligned the payload with the S04-X20 fixture",
-      "output_used": "Synthetic temperature fixture",
-      "verification_method": "Compare the suggested fields with S04-X20",
-      "verification_result": "Synthetic example result",
+      "date_utc": "2026-12-10T11:59:32Z",
+      "task_ref": "US-01 / AC-01, PR #5",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Build the S04 read API",
+      "prompt_excerpt": "Implement the US-01 / AC-01 backend read API in backend-api. Add GET /api/v1/s04/events/{event_id} and GET /api/v1/s04/bins/{device_id}/latest [...] Tests: found, 404 unknown event, 400 bad ID, 503 on a database error.",
+      "response_excerpt": "Both US-01 / AC-01 read endpoints are in the existing telemetry routes, service and repository port, and their tests pass.",
+      "decision": "adopted",
+      "reason": "The endpoints and tests matched the fields and error codes I set in the prompt.",
+      "output_used": "Two read endpoints and their tests, committed in PR #5.",
+      "verification_method": "Claude Code ran the new tests, the full suite and tools/project.py check.",
+      "verification_result": "All 7 new tests passed, and the full suite passed with 124 tests (9 skipped).",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
+        "backend-api/app/routes/telemetry_routes.py",
+        "backend-api/app/services/telemetry_service.py",
+        "tests/test_s04_read_api.py"
+      ],
+      "limitations": "The tests used a fake repository because the database functions were not ready yet."
+    },
+    {
+      "id": "AI-02",
+      "date_utc": "2026-12-10T12:12:46Z",
+      "task_ref": "US-02, S04-X22, PR #6",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Build authorised bin commands with safety rules",
+      "prompt_excerpt": "Require a Bearer credential with role operator: 401 if missing or invalid, 403 if not operator. [...] compact only if fill_level ≥ 85 and bin_weight < 100 [...] refuse with 409 if a rule fails or the latest reading is stale.",
+      "response_excerpt": "The command endpoint POST /api/v1/s04/bins/{device_id}/commands is done and its tests pass. It hasn't run against a real broker or database yet.",
+      "decision": "adopted",
+      "reason": "The server checks the role and the safety rules itself, as I asked.",
+      "output_used": "Command endpoint, rules, MQTT publisher and tests, committed in PR #6.",
+      "verification_method": "Claude Code ran the tests, then changed the rule from ≥ 85 to > 85 to see whether a test would fail.",
+      "verification_result": "All 11 new tests passed. The changed rule made a test fail, and the correct rule was restored.",
+      "evidence_refs": [
+        "backend-api/app/entities/bin_command.py",
+        "backend-api/app/services/bin_command_service.py",
+        "backend-api/app/data/bin_command_mqtt.py",
+        "tests/test_s04_bin_commands.py"
+      ],
+      "limitations": "The first version measured a reading's age from its own timestamp, so the supplied S04-X01 fixture was refused as stale. AI-07 fixed this."
+    },
+    {
+      "id": "AI-03",
+      "date_utc": "2026-12-10T12:23:50Z",
+      "task_ref": "US-05 / AC-11, PR #7",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Track the state a bin reports after a command",
+      "prompt_excerpt": "When a state report carries a command ID that exists and is pending, call mark_command_reported [...] ignore malformed JSON without crashing. [...] A command with no matching report after 10 seconds shows timed_out",
+      "response_excerpt": "It has only been tested with fakes; nothing has run against a real broker.",
+      "decision": "adopted",
+      "reason": "The reported state stays separate from the command and is matched by command ID.",
+      "output_used": "State subscription, command status endpoint and tests, committed in PR #7.",
+      "verification_method": "Claude Code ran the tests, then broke the timeout and the bin check one at a time.",
+      "verification_result": "All 5 new tests passed. A test failed for each deliberate break, and both were restored.",
+      "evidence_refs": [
+        "backend-api/app/services/bin_command_service.py",
+        "backend-api/app/routes/bin_command_routes.py",
+        "tests/test_s04_command_state.py"
+      ],
+      "limitations": "The first version showed a command that the bin refused as observed. AI-07 fixed this."
+    },
+    {
+      "id": "AI-04",
+      "date_utc": "2026-12-10T12:39:05Z",
+      "task_ref": "US-06 / AC-16, F-04, S04-X26, PR #8",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Test safe errors when the database fails",
+      "prompt_excerpt": "Add tests where the fake repository raises psycopg.OperationalError for each of these endpoints, and assert HTTP 503 with no SQL, file paths, hostnames or exception text in the response body.",
+      "response_excerpt": "All four S04 endpoints already let database errors reach the existing 503 handler, so no application code changed.",
+      "decision": "adopted",
+      "reason": "The tests cover every S04 endpoint that existed then.",
+      "output_used": "Database failure tests, committed in PR #8.",
+      "verification_method": "Claude Code ran the full suite with a fake database error containing SQL, a path and a hostname.",
+      "verification_result": "Every endpoint returned the safe 503 and none of that text appeared in the response.",
+      "evidence_refs": [
+        "tests/test_s04_database_failure.py",
+        "backend-api/app/application.py"
+      ],
+      "limitations": "This was a simulated error. AI-08 covers the real database outage."
+    },
+    {
+      "id": "AI-05",
+      "date_utc": "2026-12-10T12:52:45Z",
+      "task_ref": "S04 reset, PR #9",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Add a reset for one synthetic run",
+      "prompt_excerpt": "Add a run-scoped reset in backend-api: POST /api/v1/s04/runs/{run_id}/reset, operator only [...] Validate run_id (letters, digits, hyphen, underscore, max 64 characters; 400 otherwise).",
+      "response_excerpt": "POST /api/v1/s04/runs/{run_id}/reset is in place and its tests pass. It hasn't been run against a real database yet.",
+      "decision": "adopted",
+      "reason": "It deletes only the requested run and uses the same operator check as the commands.",
+      "output_used": "Reset endpoint, tests and README section, committed in PR #9.",
+      "verification_method": "Claude Code ran the tests, then allowed an invalid character in run_id to see whether a test would fail.",
+      "verification_result": "All 7 new tests passed, and the full suite passed with 149 tests (9 skipped). The deliberate break failed a test and was restored.",
+      "evidence_refs": [
+        "backend-api/app/routes/bin_command_routes.py",
+        "tests/test_s04_run_reset.py",
+        "backend-api/README.md"
+      ],
+      "limitations": "The README example first used placeholder table names. AI-07 corrected them."
+    },
+    {
+      "id": "AI-06",
+      "date_utc": "2026-12-13T12:02:42Z",
+      "task_ref": "S04 project review",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Find mistakes and missing work",
+      "prompt_excerpt": "go through everything and tell me if there any mistake or errors, rate our project overall, what is missing and what to improve",
+      "response_excerpt": "Summary: S04-X01 could not trigger compact, a refused command showed as observed, /api/v1/traces rejected S04 event IDs, and there were no routes for collections or alerts.",
+      "decision": "adapted",
+      "reason": "The review covered the whole project. I asked it to focus on my part.",
+      "output_used": "A list of fixes for my backend, used in AI-07.",
+      "verification_method": "Claude Code ran the merged project in a separate Docker stack and sent the S04 fixtures.",
+      "verification_result": "The four backend problems were reproduced on main at f8f7d5a.",
+      "evidence_refs": [
+        "fixtures/scenario-cases.yml",
+        "backend-api/README.md"
+      ],
+      "limitations": "Findings about other members' parts are not included here."
+    },
+    {
+      "id": "AI-07",
+      "date_utc": "2026-12-13T12:08:39Z",
+      "task_ref": "US-01, US-02, US-04, US-05, US-06, PR #14",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Fix the problems found and add bins, alerts and collections",
+      "prompt_excerpt": "fix or do what u can do for me",
+      "response_excerpt": "Tasks 2–9 are done on the branch backend/us04-bin-overview.",
+      "decision": "adopted",
+      "reason": "It fixed the problems from AI-06 and stayed inside backend-api/ and tests/.",
+      "output_used": "Bin overview, alerts and collections endpoints, command fixes and tests, committed in PR #14.",
+      "verification_method": "Claude Code ran the full suite, 7 tests on a real PostgreSQL 18.6 and the fixtures on a separate local stack.",
+      "verification_result": "The full suite passed with 188 tests (18 skipped), and the 7 database tests passed. S04-X01 then triggered compact, and COL-01 reset the fill from 90 to 0 %.",
+      "evidence_refs": [
+        "backend-api/app/entities/bin_overview.py",
+        "backend-api/app/routes/bin_overview_routes.py",
+        "backend-api/app/data/telemetry_repository.py",
+        "tests/test_s04_bin_overview.py",
+        "tests/test_s04_repository_integration.py"
+      ],
+      "limitations": "A reading's age now counts from when the server received it, so a late reading can still count as fresh. This work changed the repository file written by htoopkhin."
+    },
+    {
+      "id": "AI-08",
+      "date_utc": "2026-12-13T12:29:34Z",
+      "task_ref": "F-04 / AC-16, S04-X26 and evidence records",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Run F-04 and draft my evidence records",
+      "prompt_excerpt": "do all for me but for ai record and reflection sotries link it here so I can recheck it later",
+      "response_excerpt": "AC-16 passed in both rounds. I'll remove that test stack and write the records from these results.",
+      "decision": "adopted",
+      "reason": "F-04 needed a real database outage, not only the simulated error from AI-04.",
+      "output_used": "F-04 record, this AI record, a draft of my reflection and the backend rows in group-answer.yml.",
+      "verification_method": "Claude Code stopped PostgreSQL twice on a separate stack, checked the API, MQTT and SQL, then validated the files against the schemas.",
+      "verification_result": "S04-X26 returned 200, then a safe 503 during the outage, then 200 with the same event ID and value after restart.",
+      "evidence_refs": [
+        "tests/observations/f04.yml",
+        "evidence/debugging.yml",
+        "evidence/group-answer.yml",
+        "evidence/individual-reflections/6704864018.yml"
+      ],
+      "limitations": "Claude Code ran the test and drafted the text, not me. A reading sent during the outage was lost."
+    },
+    {
+      "id": "AI-09",
+      "date_utc": "2026-12-10T10:42:00Z",
+      "task_ref": "S04 backend plan, PRs #3 and #5 to #9",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Plan the backend tasks and draft the Claude Code prompts",
+      "prompt_excerpt": "give me guide step by steps on what I should do as someone who does the backend only",
+      "response_excerpt": "A step-by-step backend plan with a prompt for each task, the evidence setup steps and a fix for a starter test that failed with our real roster.",
+      "decision": "adapted",
+      "reason": "I followed the task order but fitted it to our group, e.g. storing commands and state in the database after agreeing with our database member.",
+      "output_used": "Task prompts for AI-01 to AI-05, the evidence setup steps and the test fix in PR #3.",
+      "verification_method": "Ran python tools/project.py check after the evidence setup, and git diff --stat against main before each backend PR.",
+      "verification_result": "The check passed after the test fix. Every branch only changed backend-api, tests and three S04 settings in the backend block of compose.yaml.",
+      "evidence_refs": [
+        "group.yml",
+        "tests/test_submission_contract.py",
+        "compose.yaml"
+      ],
+      "limitations": "The plan was written before the database functions existed, so the first tasks used a fake repository."
+    },
+    {
+      "id": "AI-10",
+      "date_utc": "2026-12-13T12:43:00Z",
+      "task_ref": "Individual reflection",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Rewrite my reflection",
+      "prompt_excerpt": "rewrite it again [...] that I did mostly of the work or 50/50",
+      "response_excerpt": "Declined to overstate my share of the code, and rewrote the reflection to credit the work I did around it: setup, coordination, reviewing changes and debugging.",
+      "decision": "adapted",
+      "reason": "I kept the honest version so it matches this AI record.",
+      "output_used": "The current text of my individual reflection.",
+      "verification_method": "Checked each statement against my PRs, git history and this AI record.",
+      "verification_result": "[Fill in after you check, e.g. 'All statements matched my PRs and records.']",
+      "evidence_refs": [
+        "evidence/individual-reflections/6704864018.yml"
+      ],
+      "limitations": "Claude drafted the wording from what I told it in the chat."
     }
   ]
 }
