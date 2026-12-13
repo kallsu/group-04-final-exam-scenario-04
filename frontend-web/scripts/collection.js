@@ -1,5 +1,5 @@
 /** Collections (US-04, AC-10): history from the API and a form to record a collection. */
-import {api, escapeHtml, localTime, setText, showError} from './s04-api.js';
+import {api, escapeHtml, localTime, setText, showLoadResult} from './s04-api.js';
 
 let collections = [];
 
@@ -59,11 +59,11 @@ async function load() {
     const current = select.value;
     select.innerHTML = bins.map(bin => `<option value="${escapeHtml(bin.bin_id)}">${escapeHtml(bin.bin_id)}</option>`).join('');
     if (current) select.value = current;
-    showError('collections-error', null);
+    showLoadResult(null);
     render();
     if (document.getElementById('latest-collection-id').textContent === '--') showLatest(collections[0] ?? null);
   } catch (error) {
-    showError('collections-error', error);
+    showLoadResult(error);
   }
 }
 

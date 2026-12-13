@@ -1,26 +1,34 @@
-# Lesson 11 browser dashboard
+# Waste Management dashboard
 
-Nginx serves the dashboard on port 80 inside Compose and publishes at <http://localhost:18080/> by default. It proxies `/api/` to the backend, directly available at <http://localhost:18000/>. Start from the student repository root with `docker compose up --build -d`. Host ports can be changed with `LESSON11_WEB_PORT` and `LESSON11_API_PORT`; MQTT defaults to loopback port `11883`.
+Plain HTML, CSS and JavaScript served by Nginx. Nginx forwards `/api/` to the backend, so the pages and the API share one address. Start the stack from the repository root with the steps in the [main README](../README.md#run-the-bins-on-the-local-broker), then open <http://127.0.0.1:18080/>.
 
-## Existing dashboard controls
+## Pages
 
-The existing **Device registration** section loads supported devices and saved registrations. It starts empty; select a supported sensor or actuator and submit the form. Registration persists in PostgreSQL. Do not use CLI or code to register devices.
+| Page | Script | What it shows |
+| --- | --- | --- |
+| `index.html` | `dashboard.js` | Both bins with the bins needing attention first, open alerts, recent collections and the newest reading |
+| `bins.html` | `bins.js` | All bins with search and a condition filter. Select a row for its details |
+| `alert.html` | `alert.js` | Open alerts with search and a type filter. Select a row for its details |
+| `control.html` | `control.js` | The four S04 commands, the command result and the state the device reported |
+| `collection.html` | `collection.js` | A form to record a collection, and the collection history |
+| `traces.html` | `traces.js` | Each ingestion stage of an event, with filters |
 
-In **Manual actuator control**, use the ON/OFF controls after Gateway activation. The interface distinguishes saved registration, activation and observed actuator state. A command acknowledgement does not confirm application; the actuator must report the result. State reports arrive every five seconds and become stale after fifteen seconds or disconnection. A command times out after ten seconds without matching status. Environment delivery shows pending, synced or unknown. Environment computes the simulated readings; no automatic control rules run.
+`s04-api.js` holds the shared API calls, labels and status rules. `common.js` escapes API text before it is added to a page, and `http.js` is used by the traces page.
 
-The dashboard shows stored telemetry and the Traces view supports filtering and stage inspection. Existing telemetry and registration persistence, as well as actuator/Environment restart behavior, are described in the parent [starter README](../README.md).
+## How the pages behave
 
-## Personal and sensitive access exercise
+- The dashboard, bins, alerts and control pages reload their data every 5 seconds, and collections every 10 seconds. The traces page reloads when you press **Refresh** or change a filter.
+- Each reading on the dashboard and in the bin details is shown with its own source event ID.
+- If a load fails, a message appears near the top of the page. The last values stay, dimmed and marked with their time, until the next successful load. The traces page shows its own message.
+- A command first shows as pending. It becomes observed, refused or timed out only after the device reports or 10 seconds pass.
+- A hot or overweight bin is Critical. A full bin or a lid left open is Warning.
+- Buttons for actions that S04 does not define, such as Unlock Bin, are disabled.
+- The layout fits a 390 px wide phone screen. Wide tables scroll inside their own box.
 
-Open **Personal and sensitive access exercise**. The displayed labels and controls are:
+## Roles
 
-- **Demo actor** selector: A1: P1 / H1, sensitive grant; A2: P1 / H1, no sensitive grant; A3: P2 / H2, sensitive grant.
-- **Requested person UUID** field: P1 is `11000000-0000-4000-8000-000000000001`; P2 is `11000000-0000-4000-8000-000000000002`.
-- **List my personal records**, **Read requested personal record**, and **Read requested sensitive note** buttons.
-- **Ordinary personal result** and **Separate sensitive result** panels.
+**Act as** on the control and collection pages sends one of two public teaching credentials, operator or viewer. The backend decides what each role may do, and a viewer is refused. This is not real authentication.
 
-Try A1 with P1: list and ordinary read succeed, and the separate sensitive read succeeds. Select A2 and keep P1: ordinary access still succeeds, while sensitive access is denied. Select A1 and replace P1 with P2: the record is unavailable. A3 with P2 can read that person's ordinary and sensitive records. A nonexistent UUID has the same unavailable result as an out-of-scope ID. Switching actors clears prior personal/sensitive results; wait for the visible loading or error state to settle.
+## Lesson 11 scripts
 
-All fixtures are invented, including Peter Parker and Bruce Wayne and the example accommodation notes. The selector sends fixed public demo credentials; anyone can impersonate these fictional actors. This demonstrates backend scope and grants, not production authentication. Direct API requests enforce the same policy. Ordinary DTOs omit sensitive fields, and a successful protected response is withheld unless its metadata audit commits. Audit failure is shown as an unavailable service. Protected responses are not cached. Full API routes, errors and audit details are in the parent README and `../backend-api/README.md`.
-
-Synthetic telemetry, traces, registration and control remain public in this local demo and are not joined to personal data or access audits. Ingestion database write failures are traced without retry or replay.
+`registration.js`, `actuators.js`, `personal-access.js` and `telemetry.js` come from the Lesson 11 starter. No page loads them now. The first three are kept because the project tests use them. The Lesson 11 devices can still be registered and controlled through the [API](../backend-api/README.md).

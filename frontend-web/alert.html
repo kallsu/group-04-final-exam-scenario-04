@@ -4,35 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alerts | WasteTrack</title>
+    <title>Alerts | Waste Management</title>
     <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 
 <body>
 
-    <aside class="sidebar">
+    <header class="site-header">
+        <a href="/" class="brand"><span>Waste</span> <strong>Management</strong></a>
+        <div class="header-label">IoT Scenario 04</div>
+    </header>
 
-        <div class="logo">
-            <h2>Waste<span>Track</span></h2>
-            <p>IoT Management System</p>
-        </div>
+    <div class="app-layout">
 
-        <nav class="navigation">
-            <a href="/">Dashboard</a>
-            <a href="/bins.html">Bin Monitoring</a>
-            <a href="/alert.html" class="active">Alerts</a>
-            <a href="/control.html">Device Control</a>
-            <a href="/collection.html">Collections</a>
-            <a href="/traces.html">Event Traces</a>
-        </nav>
-
-        <div class="sidebar-footer">
-            <p>IoT Scenario 04</p>
-            <p>Waste Management</p>
-        </div>
-
-    </aside>
-
+        <aside class="sidebar">
+            <nav class="nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Dashboard</a>
+                <a href="/bins.html" class="nav-link">Bin Monitoring</a>
+                <a href="/alert.html" class="nav-link active" aria-current="page">Alerts</a>
+                <a href="/control.html" class="nav-link">Device Control</a>
+                <a href="/collection.html" class="nav-link">Collections</a>
+                <a href="/traces.html" class="nav-link">Event Traces</a>
+            </nav>
+        </aside>
 
     <main class="main-content">
 
@@ -49,6 +43,9 @@
             </button>
 
         </header>
+
+        <p id="page-error" class="error-message page-error" role="alert"></p>
+
 
 
         <!-- ALERT SUMMARY -->
@@ -190,12 +187,6 @@
 
             </div>
 
-            <p
-                id="alerts-error"
-                class="error-message"
-                role="alert"
-                aria-live="polite">
-            </p>
 
         </section>
 
@@ -233,12 +224,11 @@
         </section>
 
 
-        <footer class="footer">
-            <p>WasteTrack | IoT Scenario 04</p>
-            <p>Alert Monitoring</p>
-        </footer>
+        <footer class="page-footer">IoT Lab · Scenario 04 · Waste Management</footer>
 
     </main>
+
+    </div>
 
 
     <script type="module" src="/scripts/alert.js"></script>

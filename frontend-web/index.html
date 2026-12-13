@@ -4,67 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IoT Lab | Dashboard</title>
+    <title>Dashboard | Waste Management</title>
     <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 
 <body>
 
-    <!-- HEADER -->
     <header class="site-header">
-        <a href="/" class="brand">
-            <span>Waste</span> <strong>Management</strong>
-        </a>
-
-        <div class="header-label">
-            Waste Management System
-        </div>
+        <a href="/" class="brand"><span>Waste</span> <strong>Management</strong></a>
+        <div class="header-label">IoT Scenario 04</div>
     </header>
 
     <div class="app-layout">
 
-        <!-- SIDEBAR -->
         <aside class="sidebar">
-
-            <div class="sidebar-heading">
-                <p>MAIN MENU</p>
-            </div>
-
             <nav class="nav" aria-label="Main navigation">
-
-                <a href="/" class="nav-link active" aria-current="page">
-                    Dashboard
-                </a>
-
-                <a href="/bins.html" class="nav-link">
-                    Bin Monitoring
-                </a>
-
-                <a href="/alert.html" class="nav-link">
-                    Alerts
-                </a>
-
-                <a href="/control.html" class="nav-link">
-                    Device Control
-                </a>
-
-                <a href="/collection.html" class="nav-link">
-                    Collections
-                </a>
-
-                <a href="/traces.html" class="nav-link">
-                    Event Traces
-                </a>
-
+                <a href="/" class="nav-link active" aria-current="page">Dashboard</a>
+                <a href="/bins.html" class="nav-link">Bin Monitoring</a>
+                <a href="/alert.html" class="nav-link">Alerts</a>
+                <a href="/control.html" class="nav-link">Device Control</a>
+                <a href="/collection.html" class="nav-link">Collections</a>
+                <a href="/traces.html" class="nav-link">Event Traces</a>
             </nav>
-
-            <div class="sidebar-footer">
-                <p>IoT Scenario 04</p>
-                <span>Waste Management</span>
-            </div>
-
         </aside>
-
 
         <!-- MAIN CONTENT -->
         <main class="main-content">
@@ -120,6 +82,8 @@
 
             </section>
 
+
+            <p id="page-error" class="error-message page-error" role="alert"></p>
 
             <!-- SUMMARY -->
             <section class="section-block">
@@ -293,35 +257,29 @@
                         </div>
 
                         <div class="feedback-item">
-                            <span>Fill Level</span>
-                            <strong id="latest-fill">--</strong>
+                            <span>Sensor</span>
+                            <strong id="latest-sensor">--</strong>
                         </div>
 
                         <div class="feedback-item">
-                            <span>Temperature</span>
-                            <strong id="latest-temperature">--</strong>
+                            <span>Reading</span>
+                            <strong id="latest-value">--</strong>
                         </div>
 
                         <div class="feedback-item">
-                            <span>Weight</span>
-                            <strong id="latest-weight">--</strong>
+                            <span>Status</span>
+                            <strong id="latest-status">--</strong>
                         </div>
 
                         <div class="feedback-item">
-                            <span>Lid Status</span>
-                            <strong id="latest-lid">--</strong>
+                            <span>Observed at</span>
+                            <strong id="latest-time">--</strong>
                         </div>
 
                     </div>
 
                 </article>
 
-                <p
-                    id="dashboard-error"
-                    class="error-message"
-                    role="alert"
-                    aria-live="polite">
-                </p>
 
             </section>
 

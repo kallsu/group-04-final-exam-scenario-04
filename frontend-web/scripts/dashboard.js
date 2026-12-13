@@ -1,12 +1,19 @@
 /** Dashboard overview (US-01): bins, alerts, collections and the newest event from the API. */
-import {api, badge, binCondition, escapeHtml, localTime, newestReading, readingText, setText, showError,
-        ALERT_LABELS, ALERT_SEVERITY} from './s04-api.js';
+import {api, badge, binCondition, escapeHtml, localTime, newestReading, readingText, setText, showLoadResult,
+        ALERT_LABELS, ALERT_SEVERITY, SENSORS, SENSOR_LABELS} from './s04-api.js';
+
+/** One reading with its own source event ID, so a value is never shown beside another event's ID. */
+const readingLine = (bin, field) => {
+  const reading = bin.readings[field];
+  return `<p>${SENSOR_LABELS[field]}: <strong>${escapeHtml(readingText(reading))}</strong>
+    ${reading ? `<span class="event-id">${escapeHtml(reading.event_id)}</span>` : ''}</p>`;
+};
 
 async function load() {
   try {
     const [{items: bins}, {items: alerts}, {items: collections}] = await Promise.all([
       api('/s04/bins'), api('/s04/alerts'), api('/s04/collections?limit=5')]);
-    showError('dashboard-error', null);
+    showLoadResult(null);
     setText('system-status', `Connected · updated ${new Date().toLocaleTimeString()}`);
     document.getElementById('connection-dot')?.classList.add('s04-online');
     document.getElementById('connection-dot')?.classList.remove('s04-offline');
@@ -23,10 +30,7 @@ async function load() {
     document.getElementById('dashboard-bins').innerHTML = sorted.length ? sorted.map(bin => `
       <article class="card">
         <p class="card-label">${escapeHtml(bin.bin_id)} ${badge(binCondition(bin))}</p>
-        <p>Fill: <strong>${escapeHtml(readingText(bin.readings.fill_level))}</strong></p>
-        <p>Temperature: <strong>${escapeHtml(readingText(bin.readings.bin_temperature))}</strong></p>
-        <p>Weight: <strong>${escapeHtml(readingText(bin.readings.bin_weight))}</strong></p>
-        <p>Lid: <strong>${escapeHtml(readingText(bin.readings.lid_status))}</strong></p>
+        ${SENSORS.map(field => readingLine(bin, field)).join('')}
         <p class="muted-text">Open alerts: ${bin.alerts.length}</p>
       </article>`).join('') : '<article class="card"><p>No bins found.</p></article>';
 
@@ -48,16 +52,16 @@ async function load() {
 
     // The newest processed reading, with its source event ID (AC-01).
     const newest = newestReading(bins);
-    const bin = newest?.bin;
-    setText('latest-bin', bin ? bin.bin_id : '--');
-    setText('latest-event', newest ? `${newest.reading.event_id} (${newest.reading.status})` : '--');
-    setText('latest-fill', bin ? readingText(bin.readings.fill_level) : '--');
-    setText('latest-temperature', bin ? readingText(bin.readings.bin_temperature) : '--');
-    setText('latest-weight', bin ? readingText(bin.readings.bin_weight) : '--');
-    setText('latest-lid', bin ? readingText(bin.readings.lid_status) : '--');
+    const reading = newest?.reading;
+    setText('latest-bin', newest ? newest.bin.bin_id : '--');
+    setText('latest-event', reading ? reading.event_id : '--');
+    setText('latest-sensor', reading ? SENSOR_LABELS[reading.sensor_field] : '--');
+    setText('latest-value', reading ? readingText(reading) : '--');
+    setText('latest-status', reading ? reading.status : '--');
+    setText('latest-time', reading ? localTime(reading.observed_at) : '--');
   } catch (error) {
-    // Readable error instead of stale or fake data (AC-16).
-    showError('dashboard-error', error);
+    // Readable error; the last values stay but are marked as old (AC-16).
+    showLoadResult(error);
     setText('system-status', 'Backend unavailable');
     document.getElementById('connection-dot')?.classList.add('s04-offline');
     document.getElementById('connection-dot')?.classList.remove('s04-online');

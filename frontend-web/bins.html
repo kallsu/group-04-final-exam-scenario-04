@@ -4,38 +4,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bin Monitoring | WasteTrack</title>
+    <title>Bin Monitoring | Waste Management</title>
     <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 
 <body>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <header class="site-header">
+        <a href="/" class="brand"><span>Waste</span> <strong>Management</strong></a>
+        <div class="header-label">IoT Scenario 04</div>
+    </header>
 
-        <div class="logo">
-            <h2>Waste<span>Track</span></h2>
-            <p>IoT Management System</p>
-        </div>
+    <div class="app-layout">
 
-        <nav class="navigation">
-            <a href="/">Dashboard</a>
-            <a href="/bins.html" class="active">Bin Monitoring</a>
-            <a href="/alert.html">Alerts</a>
-            <a href="/control.html">Device Control</a>
-            <a href="/collection.html">Collections</a>
-            <a href="/traces.html">Event Traces</a>
-        </nav>
+        <aside class="sidebar">
+            <nav class="nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Dashboard</a>
+                <a href="/bins.html" class="nav-link active" aria-current="page">Bin Monitoring</a>
+                <a href="/alert.html" class="nav-link">Alerts</a>
+                <a href="/control.html" class="nav-link">Device Control</a>
+                <a href="/collection.html" class="nav-link">Collections</a>
+                <a href="/traces.html" class="nav-link">Event Traces</a>
+            </nav>
+        </aside>
 
-        <div class="sidebar-footer">
-            <p>IoT Scenario 04</p>
-            <p>Waste Management</p>
-        </div>
-
-    </aside>
-
-
-    <!-- MAIN CONTENT -->
     <main class="main-content">
 
         <header class="top-header">
@@ -51,6 +44,9 @@
             </button>
 
         </header>
+
+        <p id="page-error" class="error-message page-error" role="alert"></p>
+
 
 
         <!-- FILTER -->
@@ -148,10 +144,6 @@
 
             </div>
 
-            <p id="bins-error"
-               class="error-message"
-               role="alert"
-               aria-live="polite"></p>
 
         </section>
 
@@ -171,39 +163,38 @@
                 <div>
                     <p>Fill Level</p>
                     <h3 id="detail-fill">--</h3>
+                    <p class="event-id" id="detail-fill-event">--</p>
                 </div>
 
                 <div>
                     <p>Temperature</p>
                     <h3 id="detail-temperature">--</h3>
+                    <p class="event-id" id="detail-temperature-event">--</p>
                 </div>
 
                 <div>
                     <p>Weight</p>
                     <h3 id="detail-weight">--</h3>
+                    <p class="event-id" id="detail-weight-event">--</p>
                 </div>
 
                 <div>
                     <p>Lid Status</p>
                     <h3 id="detail-lid">--</h3>
+                    <p class="event-id" id="detail-lid-event">--</p>
                 </div>
 
-                <div>
-                    <p>Event ID</p>
-                    <h3 id="detail-event-id">--</h3>
-                </div>
 
             </article>
 
         </section>
 
 
-        <footer class="footer">
-            <p>WasteTrack | IoT Scenario 04</p>
-            <p>Bin Monitoring</p>
-        </footer>
+        <footer class="page-footer">IoT Lab · Scenario 04 · Waste Management</footer>
 
     </main>
+
+    </div>
 
     <script type="module" src="/scripts/bins.js"></script>
 

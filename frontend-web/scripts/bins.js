@@ -1,6 +1,8 @@
 /** Bin monitoring: every bin's latest readings, with search, filter and a detail panel. */
-import {api, badge, binCondition, escapeHtml, readingText, setText, showError} from './s04-api.js';
+import {api, badge, binCondition, escapeHtml, readingText, setText, showLoadResult} from './s04-api.js';
 
+const DETAILS = {'detail-fill': 'fill_level', 'detail-temperature': 'bin_temperature',
+                 'detail-weight': 'bin_weight', 'detail-lid': 'lid_status'};
 let bins = [];
 let selected = null;
 
@@ -31,20 +33,21 @@ function render() {
 function showDetails(bin) {
   selected = bin?.bin_id ?? null;
   setText('detail-bin-id', bin ? bin.bin_id : '--');
-  setText('detail-fill', bin ? readingText(bin.readings.fill_level) : '--');
-  setText('detail-temperature', bin ? readingText(bin.readings.bin_temperature) : '--');
-  setText('detail-weight', bin ? readingText(bin.readings.bin_weight) : '--');
-  setText('detail-lid', bin ? readingText(bin.readings.lid_status) : '--');
-  setText('detail-event-id', bin?.readings.fill_level?.event_id ?? '--');
+  // Each value keeps its own source event ID.
+  for (const [id, field] of Object.entries(DETAILS)) {
+    const reading = bin?.readings[field];
+    setText(id, bin ? readingText(reading) : '--');
+    setText(`${id}-event`, reading ? `Event ID: ${reading.event_id}` : '--');
+  }
 }
 
 async function load() {
   try {
     bins = (await api('/s04/bins')).items;
-    showError('bins-error', null);
+    showLoadResult(null);
     render();
   } catch (error) {
-    showError('bins-error', error);
+    showLoadResult(error);
   }
 }
 
