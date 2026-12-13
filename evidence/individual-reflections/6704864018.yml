@@ -3,7 +3,7 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "I was responsible for the S04 backend. Claude Code wrote most of the code and tests, and I ran the work around it. I set up the stack, traced a t1 reading from the API to SQL, and set up the group roster and evidence files in #3 and the group ID in #12. I agreed with our database member to store commands, bin state, alerts and collections in SQL and sent her the repository functions my endpoints needed. Before each PR I checked the changed files with git diff --stat. When compose.yaml changed, I confirmed it only added three S04 settings to the backend block, and when demo_identity.py changed, I reran the personal access and stack contract tests. I opened pull requests #5 to #9 and #14, and merged #14.",
+      "reflection": "I was responsible for the S04 backend. Claude Code wrote most of the code and tests, and I ran the work around it. I set up the stack, traced a t1 reading from the API to SQL, and set up the group roster and evidence files in #3 and the group ID in #12. I agreed with our database member to store commands, bin state, alerts and collections in SQL and sent her the repository functions my endpoints needed. Before each PR I checked the changed files with git diff --stat. When compose.yaml changed, I confirmed it only added three S04 settings to the backend block, and when demo_identity.py changed, I reran the personal access and stack contract tests. I opened pull requests #5 to #9 and #14, and merged #14. At the end I opened and merged #20 to #24 for the group answer, the stopwatch results, the F-01 rerun, the development hours and the website fixes, which Claude Code prepared.",
       "evidence_refs": [
         "backend-api/app/routes/telemetry_routes.py",
         "backend-api/app/routes/bin_command_routes.py",
@@ -47,7 +47,7 @@
     },
     {
       "topic": "Limitations and improvements",
-      "reflection": "The dashboard does not read these endpoints yet, so the phone view is not proven. The demo credentials are public teaching values, not real security. A late reading can still count as fresh. Next I would connect the dashboard, test on the public broker and retry readings after a database outage.",
+      "reflection": "The phone view was checked in Chrome at 390 px, not on a real phone. The demo credentials are public teaching values, not real security. A late reading can still count as fresh. Next I would test on a real phone and retry readings after a database outage.",
       "evidence_refs": [
         "backend-api/README.md"
       ]
@@ -65,7 +65,10 @@
     "AI-09",
     "AI-10",
     "AI-11",
-    "AI-12"
+    "AI-12",
+    "AI-13",
+    "AI-14",
+    "AI-15"
   ],
   "integrity_confirmation": true
 }
