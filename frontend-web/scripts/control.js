@@ -1,5 +1,5 @@
 /** Device control (US-02, US-05): send a command, then show the device-reported result separately. */
-import {api, escapeHtml, setText} from './s04-api.js';
+import {api, escapeHtml, setText, showLoadResult} from './s04-api.js';
 
 // The page's buttons mapped to the four S04 commands; others have no S04 command.
 const COMMANDS = {
@@ -41,9 +41,10 @@ async function loadStates() {
     const bin = bins.find(b => b.bin_id === binId());
     for (const [actuator, id] of Object.entries(STATE_IDS)) setText(id, bin?.actuators[actuator]?.reported_state ?? 'Unknown');
     setText('feedback-bin', binId());
+    showLoadResult(null);
   } catch (error) {
-    // Refresh errors go to the status line so a command's refusal message is not overwritten.
-    setText('reported-state', error.message);
+    // Refresh errors go to the top of the page, so the last command's result is not overwritten.
+    showLoadResult(error);
   }
 }
 

@@ -33,7 +33,8 @@
     "One run was timed for each method, so the 2 s difference may be normal variation.",
     "The correct answer is fixed by the task and was known before the runs.",
     "The paper run starts with the readings already on the table. It leaves out the time to walk to each bin and write the readings down.",
-    "With only two bins, reading two sheets is quick. A larger number of bins was not tested."
+    "With only two bins, reading two sheets is quick. A larger number of bins was not tested.",
+    "The dashboard run used commit 90eee64, before the later layout fixes. It was not timed again."
   ],
   "difference": 2,
   "annual_benefit": null,

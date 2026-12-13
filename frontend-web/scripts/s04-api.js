@@ -65,8 +65,20 @@ export function setText(id, value) {
   if (element) element.textContent = value;
 }
 
-export function showError(id, error) {
-  setText(id, error ? error.message : '');
+/** "Fill level" and the other sensor names shown on the pages. */
+export const SENSOR_LABELS = {fill_level: 'Fill level', bin_temperature: 'Temperature', bin_weight: 'Weight', lid_status: 'Lid'};
+
+let lastLoaded = null;
+
+/** Show a load error at the top of the page. Older values stay, dimmed and marked with their time (AC-16). */
+export function showLoadResult(error) {
+  if (!error) lastLoaded = new Date();
+  const age = lastLoaded ? ` Values below are from ${lastLoaded.toLocaleTimeString()}.` : '';
+  const message = error ? error.message + age : '';
+  const element = document.getElementById('page-error');
+  // Unchanged text is not set again, so screen readers do not repeat it on every refresh.
+  if (element && element.textContent !== message) element.textContent = message;
+  document.body.classList.toggle('s04-stale', Boolean(error));
 }
 
 export {escapeHtml, localTime};

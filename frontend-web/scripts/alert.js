@@ -1,9 +1,11 @@
 /** Alerts: open alerts of every bin, with search, type filter and a detail panel. */
-import {api, badge, escapeHtml, setText, showError, ALERT_LABELS, ALERT_SEVERITY} from './s04-api.js';
+import {api, badge, escapeHtml, setText, showLoadResult, ALERT_LABELS, ALERT_SEVERITY} from './s04-api.js';
 
 // The page's filter values mapped to the API's alert types.
 const FILTER_TYPES = {full: 'full', hot: 'hot', overweight: 'heavy', lid: 'lid_open'};
 let alerts = [];
+let selected = null;
+const key = alert => `${alert.bin_id}-${alert.alert_type}`;
 
 const reading = alert => `${alert.value ?? ''} ${alert.unit === 'enum' ? '' : alert.unit ?? ''}`.trim();
 
@@ -18,9 +20,9 @@ function render() {
 
   const shown = alerts.filter(a => a.bin_id.toLowerCase().includes(search)
     && (filter === 'all' || a.alert_type === FILTER_TYPES[filter]));
-  document.getElementById('alerts-table-body').innerHTML = shown.length ? shown.map((a, index) => `
+  document.getElementById('alerts-table-body').innerHTML = shown.length ? shown.map(a => `
     <tr data-index="${alerts.indexOf(a)}" style="cursor:pointer" title="Show details">
-      <td>${escapeHtml(`${a.bin_id}-${a.alert_type}`)}</td>
+      <td>${escapeHtml(key(a))}</td>
       <td>${escapeHtml(a.bin_id)}</td>
       <td>${escapeHtml(ALERT_LABELS[a.alert_type] ?? a.alert_type)}</td>
       <td>${escapeHtml(reading(a))}</td>
@@ -28,10 +30,12 @@ function render() {
       <td>${badge('Open')}</td>
       <td>${escapeHtml(a.source_event_id ?? '--')}</td>
     </tr>`).join('') : '<tr><td colspan="7">No open alerts.</td></tr>';
-  showDetails(shown[0] ?? null);
+  // Keep the chosen alert while it is still listed; otherwise show the first match.
+  showDetails(shown.find(a => key(a) === selected) ?? shown[0] ?? null);
 }
 
 function showDetails(alert) {
+  selected = alert ? key(alert) : null;
   setText('alert-bin-id', alert ? alert.bin_id : '--');
   setText('alert-type', alert ? ALERT_LABELS[alert.alert_type] ?? alert.alert_type : '--');
   setText('alert-reading', alert ? reading(alert) : '--');
@@ -41,10 +45,10 @@ function showDetails(alert) {
 async function load() {
   try {
     alerts = (await api('/s04/alerts')).items;
-    showError('alerts-error', null);
+    showLoadResult(null);
     render();
   } catch (error) {
-    showError('alerts-error', error);
+    showLoadResult(error);
   }
 }
 

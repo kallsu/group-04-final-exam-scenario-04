@@ -23,7 +23,7 @@ If startup fails, check `docker compose ps` and `docker compose logs gateway ing
 
 These instructions exercise the Lesson 11 baseline.
 
-PostgreSQL init and backend startup apply the [migrations](database/). Use **Device registration** to register `t1` and `ac1`. Wait for Gateway activation and temperature history.
+PostgreSQL init and backend startup apply the [migrations](database/). The Waste Management dashboard has no registration form, so register `t1` and `ac1` with `POST /api/v1/registrations` and the body `{"device_id": "t1"}`, for example on the [OpenAPI page](http://127.0.0.1:18000/api/doc). Wait for Gateway activation and temperature history.
 
 To test ingestion at the Gateway output boundary, publish [the baseline temperature fixture](fixtures/baseline-temperature.json) using a fresh event UUID and current Unix timestamp in a temporary copy. On Linux or macOS a local MQTT client can publish using the following command. On Windows use the same client options with PowerShell syntax.
 
