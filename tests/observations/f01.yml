@@ -121,3 +121,34 @@ limitation: >
   queried. Event absence was checked through HTTP 404.
   This observation records one successful duplicate-delivery
   test. Dashboard behavior and reset were not verified.
+
+# Added after the first run. The text above describes the first run only.
+rerun:
+  observer: Claude Code at Creyvc's request
+  application_source: "33ca109d6890a17fe3ca2d371844d9b958c34abf"
+  environment: >
+    Separate local Compose project on macOS, built from main with an empty
+    database and the local Mosquitto broker. Only PostgreSQL, the broker,
+    ingestion and the backend were started.
+  procedure:
+    - Check that s04-failure-01 returns HTTP 404 and has no raw or SQL row.
+    - Publish S04-X23 twice with QoS 1 while a separate mosquitto_sub client listens.
+    - Read the row counts, the API and the trace.
+    - Reset the run with POST /api/v1/s04/runs/synthetic-run-01/reset as the demo operator.
+    - Repeat the same steps with the same fixture.
+  rounds:
+    - round: 1
+      before: {checked_utc: "2026-12-13T16:03:44Z", http: 404, raw_rows: 0, sql_rows: 0}
+      mqtt_messages_received: 2
+      after: {checked_utc: "2026-12-13T16:03:47Z", http: 200, raw_rows: 1, sql_rows: 1, value: 90, unit: "%"}
+      trace: {rows: 12, last_stage: raw_duplicate, last_outcome: duplicate}
+    - round: 2
+      before: {checked_utc: "2026-12-13T16:03:47Z", http: 404, raw_rows: 0, sql_rows: 0}
+      mqtt_messages_received: 2
+      after: {checked_utc: "2026-12-13T16:03:51Z", http: 200, raw_rows: 1, sql_rows: 1, value: 90, unit: "%"}
+      trace: {rows: 12, last_stage: raw_duplicate, last_outcome: duplicate}
+  reset_after_round_1:
+    http: 200
+    deleted: {raw_telemetry_events: 1, telemetry_events: 1, ingestion_trace_events: 12}
+  outcome: passed in both rounds
+  limitation: The dashboard was not part of this rerun.
