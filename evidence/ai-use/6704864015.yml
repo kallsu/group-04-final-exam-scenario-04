@@ -3,19 +3,58 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic scenario telemetry payload",
-      "response_excerpt": "Use a numeric value",
+      "date_utc": "2026-12-10T10:45:00Z",
+      "task_ref": "US-02",
+      "tool": "Browser WebChat - ChatGPT",
+      "purpose": "Develop the smart bin simulator and actuator logic.",
+      "prompt_excerpt": "Step-by-step assistance with the smart bin implementation (paraphrased).",
+      "response_excerpt": "Suggested Python methods for compaction, alarm activation, deposit locking and lid closure (paraphrased).",
       "decision": "adapted",
-      "reason": "Aligned the payload with the S04-X20 fixture",
-      "output_used": "Synthetic temperature fixture",
-      "verification_method": "Compare the suggested fields with S04-X20",
-      "verification_result": "Synthetic example result",
+      "reason": "The implementation needed to match the S04 safety conditions.",
+      "output_used": "SmartBin class and actuator methods.",
+      "verification_method": "Executed individual Python tests and simulator unit tests.",
+      "verification_result": "Compaction reduced the fill level from 90 to 65 percent. Alarm activation, deposit locking and lid closure worked in local tests.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "devices/smart_bin.py",
+        "tests/test_s04_bin_simulator.py"
+      ]
+    },
+    {
+      "id": "AI-02",
+      "date_utc": "2026-12-10T10:55:00Z",
+      "task_ref": "US-05",
+      "tool": "Browser WebChat - ChatGPT",
+      "purpose": "Implement and troubleshoot MQTT device communication.",
+      "prompt_excerpt": "Assistance with MQTT connection errors and device state reporting (paraphrased).",
+      "response_excerpt": "Suggested local Docker Mosquitto testing and command-state correlation (paraphrased).",
+      "decision": "adapted",
+      "reason": "The external MQTT broker connection repeatedly failed.",
+      "output_used": "MQTT telemetry publishing, command subscription and reported state handling.",
+      "verification_method": "Used MQTT publishers and subscribers through the local Docker broker.",
+      "verification_result": "Telemetry from both bins was received successfully. Command execution, state reporting and duplicate command detection were demonstrated locally. External broker connectivity remained unresolved.",
+      "evidence_refs": [
+        "gateway/bin_mqtt.py",
+        "tools/bin_simulator.py"
+      ]
+    },
+    {
+      "id": "AI-03",
+      "date_utc": "2026-12-12T12:40:00Z",
+      "task_ref": "F-01",
+      "tool": "Browser WebChat - ChatGPT",
+      "purpose": "Develop fixture injection and simulator testing.",
+      "prompt_excerpt": "Assistance with fixture injection, simulator reset and unit testing (paraphrased).",
+      "response_excerpt": "Suggested fixture loading, repeated MQTT publication, reset logic and unit tests (paraphrased).",
+      "decision": "adapted",
+      "reason": "Repeatable tests were needed to verify simulator behaviour.",
+      "output_used": "Fixture injector, simulator reset, thread safety and unit tests.",
+      "verification_method": "Ran fixture injection commands, monitored MQTT messages and executed unittest.",
+      "verification_result": "Duplicate and invalid telemetry fixtures were published locally. All 15 simulator unit tests passed. Full ingestion and database behaviour was not verified.",
+      "evidence_refs": [
+        "tools/fixture_injector.py",
+        "tools/bin_simulator.py",
+        "gateway/bin_mqtt.py",
+        "tests/test_s04_bin_simulator.py"
       ]
     }
   ]

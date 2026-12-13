@@ -19,13 +19,17 @@ from app.routes.actuator_routes import ActuatorRoutes
 from app.data.personal_access_repository import PersonalAccessRepository
 from app.services.personal_access_service import PersonalAccessService
 from app.routes.personal_access_routes import PersonalAccessRoutes, ProtectedAccessBoundary, protected_path
+from app.data.bin_command_mqtt import BinCommandMqtt
+from app.services.bin_command_service import BinCommandService
+from app.routes.bin_command_routes import BinCommandRoutes
 
 
 class Application:
     """Compose the API and translate errors into safe HTTP responses."""
     def __init__(self, repository=None, registration_repository=None, registration_service=None,
                  actuator_transport=None, actuator_service=None,
-                 personal_repository=None, personal_service=None):
+                 personal_repository=None, personal_service=None,
+                 bin_command_transport=None, bin_command_service=None):
         logging.basicConfig(level=logging.INFO)
         self.service = TelemetryService(repository if repository is not None else TelemetryRepository())
         self.routes = TelemetryRoutes(self.service)
@@ -39,11 +43,15 @@ class Application:
         self.personal_service = personal_service or PersonalAccessService(
             personal_repository if personal_repository is not None else PersonalAccessRepository())
         self._upgrade_personal_schema = repository is None or personal_repository is not None or personal_service is not None
+        self.bin_command_service = bin_command_service or BinCommandService(self.service.repository,
+            bin_command_transport if bin_command_transport is not None else BinCommandMqtt())
+        self._start_s04_mqtt = repository is None or bin_command_transport is not None or bin_command_service is not None
         self.app = FastAPI(title="IoT Telemetry API", openapi_url="/api/openapi.json", docs_url="/api/doc", redoc_url=None, swagger_ui_oauth2_redirect_url=None, lifespan=self.lifespan)
         self.app.include_router(self.routes.router)
         self.app.include_router(RegistrationRoutes(self.registration_service).router)
         self.app.include_router(ActuatorRoutes(self.actuator_service).router)
         self.app.include_router(PersonalAccessRoutes(self.personal_service).router)
+        self.app.include_router(BinCommandRoutes(self.bin_command_service).router)
         self.app.add_middleware(ProtectedAccessBoundary, service=self.personal_service)
         self.app.openapi = self.openapi
         # Register instance methods as exception handlers at the composition root.
@@ -67,14 +75,19 @@ class Application:
             self.personal_service.repository.ensure_schema()
         if self._start_mqtt:
             self.actuator_service.start()
+        if self._start_s04_mqtt:
+            self.bin_command_service.start()
         try:
             yield
         finally:
+            if self._start_s04_mqtt:
+                self.bin_command_service.stop()
             if self._start_mqtt:
                 self.actuator_service.stop()
 
     async def registration_error(self, request, exc):
-        return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}})
+        return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}},
+                            headers=getattr(exc, "headers", None))
 
     def openapi(self):
         """Document the same 400 error envelope returned by validation handlers."""

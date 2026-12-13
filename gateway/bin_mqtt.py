@@ -6,7 +6,7 @@ import re
 import time
 from datetime import datetime, timezone
 from uuid import uuid4
-
+from threading import RLock
 from mqtt_connection import MqttConnection
 from devices.smart_bin import SmartBin
 
@@ -18,7 +18,7 @@ QOS = 1
 
 class BinMQTT:
     def __init__(self, run_id, role="simulator"):
-        if not re.fullmatch(r"[A-Za-z0-9]+", run_id):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", run_id):
             raise ValueError("Invalid run ID")
 
         self.run_id = run_id
@@ -31,7 +31,7 @@ class BinMQTT:
         }
 
         self.processed_commands = {}
-
+        self._lock = RLock()
         self.connection = MqttConnection(
             self.client_id,
             on_connect=self._on_connect,
@@ -39,7 +39,14 @@ class BinMQTT:
             host=BROKER_HOST,
             port=BROKER_PORT
         )
-
+    def reset(self):
+        with self._lock:
+            self.bins = {
+                "BIN-01": SmartBin("BIN-01"),
+                "BIN-02": SmartBin("BIN-02", fill_level=30)
+            }
+            self.processed_commands.clear()
+            print("[RESET] Simulator restored")
     def start(self):
         self.connection.start()
 
@@ -55,8 +62,18 @@ class BinMQTT:
     def state_topic(self, device_id):
         return f"{self.topic_root}/state/{device_id}"
 
-
+    def check_lid_timers(self, now=None):
+        with self._lock:
+            for device_id, smart_bin in self.bins.items():
+                if smart_bin.lid_closure_due(now):
+                    smart_bin.close_lid()
+                    print(f"[AUTO CLOSE] {device_id}: Lid closed")
+                    
     def generate_telemetry(self, device_id):
+        with self._lock:
+            return self._generate_telemetry(device_id)
+
+    def _generate_telemetry(self, device_id):
         smart_bin = self.bins[device_id]
 
         units = {
@@ -128,6 +145,10 @@ class BinMQTT:
             print(f"[SUBSCRIBED] {self.command_topic(device_id)}")
 
     def _on_message(self, client, message):
+        with self._lock:
+            self._handle_message(client, message)
+
+    def _handle_message(self, client, message):
         if message.retain:
             return
 
