@@ -26,9 +26,9 @@
       "id": "F-03",
       "student_id": "6704864025",
       "trigger": "US-06 / AC-15. Publish S04-X25 for BIN-01 with fill_level set to the string 'invalid', then send a valid 90% control with a fresh ID on the same topic.",
-      "observed": "A separate MQTT subscriber received both messages. Neither ID reached typed storage, the raw table was missing and no numeric rejection was recorded. The branch returned a generic 404 for both IDs.",
-      "diagnosis": "Ingestion subscribes to my-house/gw/out and expects home sensor envelopes. Missing rows cannot establish that the bin value was rejected. The backend from main also lacks a working get_reading adapter.",
-      "rerun_outcome": "AC-15 failed again on a fresh local stack. The valid reading was still absent. A separate comparison with the backend from main returned HTTP 500 for both IDs. Retest after S04 ingestion, storage and event lookup are connected.",
+      "observed": "The independent MQTT subscriber saw both BIN-01 messages. Ingestion recorded 'fill_level requires a finite number' for s04-failure-03. Both tables had zero rows for that ID before and after recovery. The API returned HTTP 404 with code not_found.",
+      "diagnosis": "The earlier subscriber missed both readings. With S04 ingestion and a shared run ID, the rejection trace identifies the invalid field. A valid 90% reading on the same topic proves the write path remained available.",
+      "rerun_outcome": "AC-15 passed on two fresh local databases. Each valid control produced one raw row, one typed row and HTTP 200 with the same event ID and value. No service restart was needed between the invalid reading and its control.",
       "evidence_refs": [
         "fixtures/scenario-cases.yml",
         "tests/test_s04_f03.py",

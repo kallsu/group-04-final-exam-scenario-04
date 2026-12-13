@@ -1,10 +1,13 @@
-# Start from the repository root with a fresh disposable project name.
-# docker compose -p f03-local -f tests/compose.f03.yml up --build --exit-code-from check
-# docker compose -p f03-local -f tests/compose.f03.yml down
-# No host ports or persistent database. Recreate the stack for a clean rerun.
+# Run from a checkout containing S04 ingestion and the bin simulator.
+# export S04_RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
+# docker compose -p f03-$S04_RUN_ID -f tests/compose.f03.yml up --build --exit-code-from check
+# docker compose -p f03-$S04_RUN_ID -f tests/compose.f03.yml down
+# The optional browser profile serves the project frontend on loopback only.
+# See tests/observations/f03.yml to keep it running during inspection.
 networks:
   default:
     internal: true
+  web: {}
 
 services:
   postgres:
@@ -24,6 +27,7 @@ services:
       retries: 30
   public-broker:
     image: eclipse-mosquitto:2
+    tmpfs: [/mosquitto/data, /mosquitto/log]
     volumes:
       - ../public-mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     healthcheck:
@@ -34,6 +38,9 @@ services:
   ingestion:
     build: ../ingestion
     environment: &connection
+      S04_RUN_ID: ${S04_RUN_ID:?Set a fresh S04_RUN_ID for this test}
+      S04_MQTT_HOST: public-broker
+      S04_MQTT_PORT: "1883"
       MQTT_HOST: public-broker
       PUBLIC_MQTT_HOST: public-broker
       DATABASE_URL: postgresql://telemetry:telemetry@postgres:5432/telemetry
@@ -53,12 +60,30 @@ services:
       interval: 1s
       timeout: 3s
       retries: 30
+  frontend:
+    profiles: [browser]
+    image: nginx:1.27-alpine
+    networks: [default, web]
+    ports: ["127.0.0.1::80"]
+    volumes:
+      - ../frontend-web:/usr/share/nginx/html:ro
+      - ../frontend-web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
   check:
     build: ../ingestion
     environment:
       <<: *connection
       S04_F03_LIVE: "1"
+      PYTHONPATH: /check
     volumes:
+      - ../configurations:/check/configurations:ro
+      - ../registration_client.py:/check/registration_client.py:ro
+      - ../devices:/check/devices:ro
+      - ../gateway:/check/gateway:ro
+      - ../tools:/check/tools:ro
+      - ../mqtt_connection.py:/check/mqtt_connection.py:ro
       - ./test_s04_f03.py:/check/tests/test_s04_f03.py:ro
       - ../fixtures/scenario-cases.yml:/check/fixtures/scenario-cases.yml:ro
     command: ["python", "-Bu", "/check/tests/test_s04_f03.py", "-v"]

@@ -199,3 +199,27 @@ entries:
   - tests/test_lid_timer.py
   - tests/observations/lid-timer.yml
   - tests/observations/f03.yml
+- id: AI-13
+  date_utc: '2026-12-13T11:13:52Z'
+  task_ref: 'Issue #2, AC-09 and F-03 / AC-15'
+  tool: OpenAI Codex desktop
+  model: GPT-6
+  purpose: Check automatic lid closure and invalid fill levels after the ingestion update.
+  prompt_excerpt: can we finished my part
+  response_excerpt: Both clean runs passed. BIN-01 was open at the 29-second check and closed automatically at the 30-second check.
+  decision: adapted
+  reason: The subscriber and tests need a shared run ID to follow the same readings.
+  output_used: Updated the isolated tests, observations, F-03 record and reflection.
+  verification_method: >
+    Codex ran two isolated stacks, compared MQTT payloads with PostgreSQL
+    and browser API responses, then repeated the tests with freshly built images.
+  verification_result: >
+    The lid closed automatically. X25 produced a numeric rejection and no
+    reading. The 90% control reached both tables and the event API each time.
+  limitations: Codex ran these local checks. The waste dashboard and external broker were outside these runs.
+  evidence_refs:
+  - tests/compose.f03.yml
+  - tests/test_s04_f03.py
+  - tests/observations/lid-timer.yml
+  - tests/observations/f03.yml
+  - evidence/debugging.yml
