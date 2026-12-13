@@ -3,21 +3,43 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "I implemented the smart bin simulator for Scenario S04, including sensor readings, compaction, temperature alarms, deposit locking and lid closure. I also developed MQTT communication for telemetry, commands and device state reporting.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "devices/smart_bin.py",
+        "gateway/bin_mqtt.py",
+        "tools/bin_simulator.py"
+      ]
+    },
+    {
+      "topic": "Debugging",
+      "reflection": "One of the main challenges was connecting to the external MQTT broker. I checked network connectivity and tested both IPv4 and IPv6 connections. After the connection continued to fail, I used a local Docker Mosquitto broker to verify the simulator communication.",
+      "evidence_refs": [
+        "gateway/bin_mqtt.py",
+        "tools/bin_simulator.py"
+      ]
+    },
+    {
+      "topic": "Testing",
+      "reflection": "I tested the simulator using different bin conditions and MQTT commands. I also implemented fixture injection, duplicate command detection and simulator reset functionality. All 15 simulator unit tests passed.",
+      "evidence_refs": [
+        "tools/fixture_injector.py",
+        "tests/test_s04_bin_simulator.py"
       ]
     },
     {
       "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "reflection": "I used ChatGPT to assist with code generation, debugging and testing. I checked the suggested implementations by executing Python commands, observing MQTT messages and running unit tests. Local simulator testing was successful, but external broker connectivity and full database integration still required verification.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "devices/smart_bin.py",
+        "gateway/bin_mqtt.py",
+        "tests/test_s04_bin_simulator.py"
       ]
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-01",
+    "AI-02",
+    "AI-03"
   ],
   "integrity_confirmation": true
 }
