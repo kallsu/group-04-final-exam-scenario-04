@@ -1,8 +1,27 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from app.models.utc_datetime import UtcDateTime
+
+# Synthetic IDs such as s04-trace-01 or BIN-01; anything else is rejected with 400.
+S04_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+EventId = Annotated[str, Path(pattern=S04_ID_PATTERN, examples=["s04-trace-01"])]
+DeviceId = Annotated[str, Path(pattern=S04_ID_PATTERN, examples=["BIN-01"])]
+ERROR_ENVELOPE = {"content": {"application/json": {"example": {"error": {"code": "string", "message": "string"}}}}}
+
+
+class S04Reading(BaseModel):
+    """One processed bin reading, traceable to its source event ID."""
+    event_id: str
+    device_id: str
+    sensor_field: str
+    value: int | float | str | bool | None
+    unit: str | None
+    status: str
+    observed_at: datetime
 
 
 class TelemetryRoutes:
@@ -16,6 +35,12 @@ class TelemetryRoutes:
         self.router.add_api_route("/telemetry", self.history, methods=["GET"])
         self.router.add_api_route("/telemetry/latest", self.latest, methods=["GET"])
         self.router.add_api_route("/traces", self.traces, methods=["GET"])
+        s04_responses = {404: {"description": "Not found", **ERROR_ENVELOPE},
+                         503: {"description": "Database unavailable", **ERROR_ENVELOPE}}
+        self.router.add_api_route("/s04/events/{event_id}", self.s04_event, methods=["GET"],
+                                  response_model=S04Reading, responses=s04_responses)
+        self.router.add_api_route("/s04/bins/{device_id}/latest", self.s04_bin_latest, methods=["GET"],
+                                  response_model=S04Reading, responses=s04_responses)
 
     def health(self):
         """Check the API and its database."""
@@ -47,6 +72,18 @@ class TelemetryRoutes:
     ):
         """Read the latest observation for each device and metric."""
         return self.service.latest(device_id, metric)
+
+    def s04_event(self, event_id: EventId):
+        """Read one processed bin reading by its source event ID (US-01 AC-01)."""
+        return self.service.reading(event_id) or self._not_found("No reading has this event ID.")
+
+    def s04_bin_latest(self, device_id: DeviceId):
+        """Read the newest processed reading for one bin (US-01 AC-01)."""
+        return self.service.latest_bin_state(device_id) or self._not_found("No reading exists for this bin.")
+
+    @staticmethod
+    def _not_found(message):
+        return JSONResponse(status_code=404, content={"error": {"code": "not_found", "message": message}})
 
     def traces(
         self,

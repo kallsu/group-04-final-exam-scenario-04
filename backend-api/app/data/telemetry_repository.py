@@ -4,6 +4,29 @@ import psycopg
 from psycopg.rows import dict_row
 
 
+# Each S04 command drives one actuator (S04-B01..B04, fixtures S04-X01..X04).
+ACTUATOR_FOR_COMMAND = {
+    "compact": "compactor",
+    "activate alarm": "warning_alarm",
+    "lock deposits": "bin_lock",
+    "close lid": "lid_motor",
+}
+
+# Every table holding run data, children before parents so foreign keys
+# never block a delete. reset_run() clears these and nothing else.
+S04_RUN_TABLES = (
+    "bin_alerts",
+    "actuator_state_reports",
+    "actuator_commands",
+    "collection_records",
+    "telemetry_events",
+    "raw_telemetry_events",
+    "ingestion_trace_events",
+)
+
+S04_READING_COLUMNS = "event_id, device_id, metric, observed_at, numeric_value, boolean_value, text_value, unit, status"
+
+
 class TelemetryRepository:
     """Read telemetry and trace rows using parameterised PostgreSQL queries."""
     def __init__(self):
@@ -12,7 +35,9 @@ class TelemetryRepository:
             logging.warning("DATABASE_URL is missing; using the local Compose default")
 
     def _connection(self):
-        return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=5)
+        # TimeZone=UTC: every timestamp comes back as a timezone-aware UTC
+        # datetime, as the backend contract requires.
+        return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=5, options="-c TimeZone=UTC")
 
     def health(self):
         """Check database connectivity."""
@@ -87,7 +112,6 @@ class TelemetryRepository:
                 (event_id,)).fetchall()
         return dict(event_id=event_id, raw=raw, processed=typed, stages=stages)
 
-    
     def record_collection(self, collection_id, bin_id, fill_before_pct=None, fill_after_pct=0,
                           source_event_id=None, run_id=None):
         """Record a bin collection and clear its open alerts in ONE transaction (US-04, AC-10).
@@ -111,7 +135,6 @@ class TelemetryRepository:
                 (row["collected_at"], collection_id, bin_id)).rowcount
         return dict(inserted=True, collection=row, alerts_cleared=cleared)
 
-    
     #Commands and bin state (US-02, US-05, AC-11)
 
     def record_command(self, command_id, bin_id, actuator_type, command, requested_role, decision,
@@ -150,14 +173,14 @@ class TelemetryRepository:
         with self._connection() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             command = conn.execute(
-                "SELECT command_id, run_id, bin_id, actuator_type, command, requested_role, decision, reason_code, source_event_id, requested_at FROM actuator_commands WHERE command_id = %s",
+                "SELECT command_id, run_id, bin_id, actuator_type, command, requested_role, decision, reason_code, source_event_id, basis_event_ids, requested_at, state, reported_state, reported_at FROM actuator_commands WHERE command_id = %s",
                 (command_id,)).fetchone()
             reports = conn.execute(
                 "SELECT report_id, reported_state, effect_value, effect_unit, reported_at FROM actuator_state_reports WHERE command_id = %s ORDER BY reported_at, report_id",
                 (command_id,)).fetchall()
         return dict(command=command, reports=reports)
 
-    # Alerts (AC-03, AC-06, F-01)
+    #Alerts (AC-03, AC-06, F-01)
 
     def raise_alert(self, bin_id, alert_type, source_event_id=None, run_id=None):
         """Open an alert. Returns False if the same alert is already open.
@@ -185,7 +208,8 @@ class TelemetryRepository:
                     (bin_id, alert_type))
             return result.rowcount
 
-    # Phone dashboard summary (US-01)
+    #Phone dashboard summary (US-01)
+
     def bin_status(self, bin_id):
         """Everything the phone view needs for one bin, from one snapshot:
         thresholds, latest readings, current actuator states, open alerts and
@@ -211,3 +235,104 @@ class TelemetryRepository:
                 (bin_id,)).fetchone()
         return dict(bin_id=bin_id, thresholds=thresholds, readings=readings, actuators=actuators,
                     alerts=alerts, last_collection=last_collection)
+
+    # Backend contract (entities/telemetry_repository_port.py)
+    # The functions below implement what the backend's BinCommandService and
+    # TelemetryService call. Database errors are not caught here: they reach
+    # the API's psycopg.Error handler, which answers 503 (AC-16, F-04).
+
+    @staticmethod
+    def _s04_reading(row):
+        """Shape one telemetry row as the backend's S04 reading mapping."""
+        if row is None:
+            return None
+        if row["numeric_value"] is not None:
+            value = row["numeric_value"]
+        elif row["text_value"] is not None:
+            value = row["text_value"]
+        else:
+            value = row["boolean_value"]
+        return dict(event_id=row["event_id"], device_id=row["device_id"], sensor_field=row["metric"],
+                    value=value, unit=row["unit"], status=row["status"], observed_at=row["observed_at"])
+
+    def get_reading(self, event_id):
+        """One processed reading by its source event ID, or None (US-01, AC-01)."""
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT " + S04_READING_COLUMNS + " FROM telemetry_events WHERE event_id = %s",
+                (str(event_id),)).fetchone()
+        return self._s04_reading(row)
+
+    def latest_bin_state(self, device_id, sensor_field=None):
+        """Newest processed reading for a bin: of any field, or of one field only (US-01, US-02)."""
+        sql = "SELECT " + S04_READING_COLUMNS + " FROM telemetry_events WHERE device_id = %s"
+        args = [device_id]
+        if sensor_field is not None:
+            sql += " AND metric = %s"
+            args.append(sensor_field)
+        sql += " ORDER BY observed_at DESC, event_id DESC LIMIT 1"
+        with self._connection() as conn:
+            row = conn.execute(sql, args).fetchone()
+        return self._s04_reading(row)
+
+    def create_command(self, command):
+        """Persist one accepted command as 'pending' before it is published (US-02)."""
+        actuator_type = ACTUATOR_FOR_COMMAND.get(command["command"])
+        if actuator_type is None:
+            raise ValueError("Unknown S04 command")
+        basis = [str(event_id) for event_id in command.get("basis_event_ids", [])]
+        with self._connection() as conn:
+            conn.execute(
+                """INSERT INTO actuator_commands
+                   (command_id, run_id, bin_id, actuator_type, command, requested_role, decision,
+                    source_event_id, basis_event_ids, requested_at, state)
+                   VALUES (%s, %s, %s, %s, %s, %s, 'accepted', %s, %s, %s, %s)""",
+                (str(command["command_id"]), command.get("run_id"), command["device_id"], actuator_type,
+                 command["command"], command["requested_role"], basis[0] if basis else None, basis,
+                 command["requested_at"], command.get("state", "pending")))
+
+    def get_command(self, command_id):
+        """One stored command by ID, or None (US-05)."""
+        with self._connection() as conn:
+            return conn.execute(
+                """SELECT command_id, bin_id AS device_id, command, state, requested_at,
+                          reported_state, reported_at, run_id, requested_role, basis_event_ids
+                   FROM actuator_commands WHERE command_id = %s""",
+                (str(command_id),)).fetchone()
+
+    def mark_command_reported(self, command_id, reported_state, reported_at):
+        """Record the device-reported state while the command is still pending (US-05, AC-11).
+
+        The UPDATE only matches a pending command, so a duplicate report never
+        overwrites the first. The same transaction adds the report to
+        actuator_state_reports, so bin_current_state shows it. Returns True if
+        this report was recorded.
+        """
+        with self._connection() as conn:
+            row = conn.execute(
+                """UPDATE actuator_commands
+                   SET state = 'observed', reported_state = %s, reported_at = %s
+                   WHERE command_id = %s AND state = 'pending'
+                   RETURNING run_id, bin_id, actuator_type""",
+                (reported_state, reported_at, str(command_id))).fetchone()
+            if row is None:
+                return False
+            conn.execute(
+                """INSERT INTO actuator_state_reports
+                   (run_id, command_id, bin_id, actuator_type, reported_state, reported_at)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                (row["run_id"], str(command_id), row["bin_id"], row["actuator_type"], reported_state, reported_at))
+        return True
+
+    def reset_run(self, run_id):
+        """Delete one synthetic run's rows from every S04 table in ONE transaction.
+
+        Returns the deleted row count per table, including zeros. Rows from
+        other runs, bins, registrations and Lesson 11 tables are never touched.
+        """
+        deleted = {}
+        with self._connection() as conn:
+            for table in S04_RUN_TABLES:
+                # Table names come from the fixed tuple above, never from input.
+                deleted[table] = conn.execute(f"DELETE FROM {table} WHERE run_id = %s", (run_id,)).rowcount
+        return deleted

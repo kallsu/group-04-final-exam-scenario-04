@@ -1,4 +1,5 @@
 -- S04 Waste Management: core telemetry schema.
+-- Runs once, when the postgres volume is empty (docker-entrypoint-initdb.d).
 
 CREATE TABLE ingestion_trace_events (
     trace_event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -45,7 +46,7 @@ CREATE INDEX ix_ingestion_trace_event_time
 
 CREATE INDEX ix_ingestion_trace_id_time
     ON ingestion_trace_events (trace_id, occurred_at);
-    
+
 CREATE INDEX ix_ingestion_trace_run
     ON ingestion_trace_events (run_id, occurred_at);
 
@@ -82,6 +83,9 @@ CREATE TABLE telemetry_events (
     boolean_value BOOLEAN,
     text_value    TEXT,
     unit          TEXT,
+    -- A typed row exists only for an accepted reading; the fixtures and the
+    -- read API show this status next to the value (AC-01..AC-09).
+    status        TEXT NOT NULL DEFAULT 'accepted' CHECK (status = 'accepted'),
     raw_event     JSONB NOT NULL,
 
     -- Each metric stores its value in exactly one typed column.
@@ -139,9 +143,12 @@ CREATE TABLE IF NOT EXISTS bins (
 INSERT INTO bins (bin_id) VALUES ('BIN-01'), ('BIN-02') ON CONFLICT DO NOTHING;
 
 
--- A command request and the backend's decision on it (US-05, AC-11).
--- Acceptance is recorded here; the device's own report goes in
--- actuator_state_reports. The two are linked by command_id.
+-- A command request, the backend's decision and the device-reported result
+-- (US-02, US-05, AC-11). The backend records an accepted command as
+-- 'pending' before publishing it; the first state report for that
+-- command_id moves it to 'observed'. 'timed_out' is never stored: the
+-- backend derives it from requested_at. Every report is also kept in
+-- actuator_state_reports as history.
 CREATE TABLE IF NOT EXISTS actuator_commands (
     command_id      TEXT PRIMARY KEY CHECK (length(btrim(command_id)) > 0),
     run_id          TEXT,
@@ -149,10 +156,17 @@ CREATE TABLE IF NOT EXISTS actuator_commands (
     actuator_type   TEXT NOT NULL CHECK (actuator_type IN ('compactor', 'warning_alarm', 'bin_lock', 'lid_motor')),
     command         TEXT NOT NULL,
     requested_role  TEXT NOT NULL CHECK (requested_role IN ('viewer', 'operator', 'rule')),
-    decision        TEXT NOT NULL CHECK (decision IN ('accepted', 'denied', 'publish_failed')),
+    decision        TEXT NOT NULL DEFAULT 'accepted' CHECK (decision IN ('accepted', 'denied', 'publish_failed')),
     reason_code     TEXT,
     source_event_id TEXT,              -- telemetry event that prompted the command, if any
+    basis_event_ids TEXT[] NOT NULL DEFAULT '{}',  -- readings that satisfied the safety rule (US-02)
     requested_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    state           TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'observed')),
+    reported_state  TEXT,
+    reported_at     TIMESTAMPTZ,
+
+    -- 'observed' always has a reported state and time; 'pending' never does.
+    CHECK ((state = 'observed') = (reported_state IS NOT NULL AND reported_at IS NOT NULL)),
 
     -- Each actuator accepts only its own command (S04-B01..B04).
     CHECK (
@@ -168,11 +182,11 @@ CREATE INDEX IF NOT EXISTS ix_actuator_commands_bin_time
 
 
 -- What the device reported back over the state topic.
--- command_id is NULL for reports without a command
+-- command_id is NULL for reports without a command (e.g. a status snapshot).
 CREATE TABLE IF NOT EXISTS actuator_state_reports (
     report_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     run_id         TEXT,
-    command_id     TEXT REFERENCES actuator_commands(command_id),
+    command_id     TEXT REFERENCES actuator_commands(command_id) ON DELETE SET NULL,
     bin_id         TEXT NOT NULL REFERENCES bins(bin_id),
     actuator_type  TEXT NOT NULL CHECK (actuator_type IN ('compactor', 'warning_alarm', 'bin_lock', 'lid_motor')),
     reported_state TEXT NOT NULL,
@@ -180,11 +194,8 @@ CREATE TABLE IF NOT EXISTS actuator_state_reports (
     effect_unit    TEXT,               -- e.g. '%'
     reported_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-    CHECK (
-        (actuator_type IN ('compactor', 'warning_alarm') AND reported_state IN ('on', 'off')) OR
-        (actuator_type = 'bin_lock'  AND reported_state IN ('locked', 'unlocked')) OR
-        (actuator_type = 'lid_motor' AND reported_state IN ('open', 'closed'))
-    )
+    -- Same rule the backend applies to device reports (entities/bin_command.py).
+    CHECK (reported_state ~ '^[a-z][a-z0-9 _-]{0,31}$')
 );
 
 CREATE INDEX IF NOT EXISTS ix_state_reports_bin_actuator_time
@@ -216,7 +227,7 @@ CREATE TABLE IF NOT EXISTS bin_alerts (
     source_event_id          TEXT REFERENCES telemetry_events(event_id) ON DELETE SET NULL,
     raised_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
     cleared_at               TIMESTAMPTZ,
-    cleared_by_collection_id TEXT REFERENCES collection_records(collection_id),
+    cleared_by_collection_id TEXT REFERENCES collection_records(collection_id) ON DELETE SET NULL,
     CHECK (cleared_at IS NULL OR cleared_at >= raised_at)
 );
 
