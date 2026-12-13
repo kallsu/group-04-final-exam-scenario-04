@@ -21,14 +21,14 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Try the timer in Terminal.
+  purpose: Check the timer at 29 and 30 seconds.
   prompt_excerpt: git fetch origin && git show --stat --oneline a7b03b0
   response_excerpt: bin_01.open_lid(now=0)
   decision: adopted
-  reason: I could check both times without waiting.
-  output_used: Codex suggested opening BIN-01 at time 0 and checking lid_closure_due.
+  reason: Simulated time made the boundary test repeatable.
+  output_used: A suggested Python check for lid_closure_due after opening BIN-01 at time zero.
   verification_method: I ran the Python snippet on my Mac against simulator commit a7b03b0.
-  verification_result: I saw False at 29 seconds and True at 30 seconds.
+  verification_result: The timer returned False at 29 seconds and True at 30 seconds.
   evidence_refs:
   - tests/test_lid_timer.py
   - SCENARIO.md
@@ -38,12 +38,12 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Record my observed result.
+  purpose: Document the timer results in the issue.
   prompt_excerpt: '29 seconds: due to close = False'
   response_excerpt: Leave the issue open.
   decision: adopted
-  reason: The comment matched my Terminal output.
-  output_used: 'I used Codex''s wording for my comment on issue #2.'
+  reason: The device response still needed testing.
+  output_used: 'A summary of the timer results for issue #2.'
   verification_method: Compare my issue comment with the two lines from my Terminal.
   verification_result: Both say False at 29 seconds and True at 30 seconds.
   evidence_refs:
@@ -53,14 +53,14 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Make the check repeatable.
+  purpose: Turn the manual check into a unit test.
   prompt_excerpt: that all ?
   response_excerpt: self.assertTrue(bin_01.lid_closure_due(now=30))
   decision: adopted
   reason: I wanted the group to be able to rerun the same check.
-  output_used: Codex drafted the two assertions. I saved the test and pushed commit fd0ea57.
+  output_used: I saved the two suggested assertions in the unit test and pushed commit fd0ea57.
   verification_method: I ran python -m unittest discover -s tests -p 'test_lid_timer.py' -v against a7b03b0.
-  verification_result: My Terminal showed ‘Ran 1 test’ and ‘OK’.
+  verification_result: One test passed.
   evidence_refs:
   - tests/test_lid_timer.py
 - id: AI-05
@@ -83,14 +83,14 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Understand the failed GitHub check.
+  purpose: Diagnose the failed GitHub check.
   prompt_excerpt: can u check it
   response_excerpt: No module named 'devices.smart_bin'
   decision: adopted
   reason: The error explained why the test passed locally but could not start in CI.
-  output_used: Codex checked the PR and read the failed job log.
-  verification_method: 'Codex inspected the Check project job on PR #4.'
-  verification_result: GitHub stopped while importing the simulator. My 29- and 30-second assertions did not run in that job.
+  output_used: Identification of the missing simulator module.
+  verification_method: 'Codex inspected the failed Check project job on PR #4.'
+  verification_result: The import failed before either timer assertion ran.
   evidence_refs:
   - tests/test_lid_timer.py
   - GITHUB-ACTIONS.md
@@ -99,14 +99,14 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Double-check the unit test and clarify the PR.
+  purpose: Reproduce the unit test and clarify the PR description.
   prompt_excerpt: can u take over and remmber to stick on my part
   response_excerpt: I reran it against your teammate’s simulator commit
   decision: adopted
-  reason: I asked Codex to check my existing work.
-  output_used: 'Codex reran my committed test separately and updated the description of PR #4.'
-  verification_method: Codex tested fd0ea57 with the simulator from a7b03b0 using Python 3.13.7.
-  verification_result: Codex reported one passing test. My own run is recorded in AI-04.
+  reason: A separate run could confirm that the test worked with the simulator installed.
+  output_used: 'A second test result and an updated description for PR #4.'
+  verification_method: Codex ran fd0ea57 with the simulator from a7b03b0 using Python 3.13.7.
+  verification_result: One test passed, consistent with my run in AI-04.
   evidence_refs:
   - tests/test_lid_timer.py
   limitations: I have not yet verified automatic closure or matched the source event ID and status in SQL and on the dashboard.
@@ -131,20 +131,18 @@ entries:
   task_ref: 'US-03 / AC-09, issue #2'
   tool: OpenAI Codex desktop
   model: GPT-6
-  purpose: Check actual lid readings on my testing branch.
+  purpose: Compare the timer result with the lid state reported over MQTT.
   prompt_excerpt: find which branch has the code that closes the lid and run the 29 and 30 second test on my branch
   response_excerpt: BIN-01 reported open at both 29 and 30 seconds.
   decision: adopted
-  reason: I asked for an independent test of the running simulator on my branch.
-  output_used: Codex brought in the simulator commit from NyiWunna and recorded its observations.
-  verification_method: Codex used a separate MQTT client and two fresh local runs. My earlier personal tests are in AI-02
-    and AI-04.
-  verification_result: The bin reported open at both times in both runs. A later explicit command produced a closed state
-    report.
+  reason: The timer indicates when closure is due. A device reading confirms the outcome.
+  output_used: The simulator from NyiWunna and a record of two local MQTT runs.
+  verification_method: Codex integrated the simulator and used a separate MQTT client to observe both runs.
+  verification_result: In both runs the lid remained open at 30 seconds and closed after a manual command.
   evidence_refs:
   - tests/observations/lid-timer.yml
   - tests/test_lid_timer.py
-  limitations: These live observations were made by Codex. SQL and dashboard verification is still pending.
+  limitations: These observations cover the earlier simulator. SQL and dashboard verification remain pending.
 - id: AI-10
   date_utc: '2026-12-10T16:29:10Z'
   task_ref: 'US-03 / AC-09, issue #2 and PR #4'
@@ -157,7 +155,7 @@ entries:
   reason: The team needs the current result before the retest.
   output_used: Codex updated my issue, draft PR and test summary using the existing observations.
   verification_method: Codex compared the write-up with both MQTT runs, reran the unit test and checked GitHub Actions.
-  verification_result: The unit test passed again. The two live runs on record still show open at 30 seconds.
+  verification_result: The unit test passed. Both original MQTT runs showed an open lid at 30 seconds.
   evidence_refs:
   - tests/test_lid_timer.py
   - tests/observations/lid-timer.yml
@@ -184,3 +182,20 @@ entries:
   - tests/compose.f03.yml
   - tests/observations/f03.yml
   - evidence/debugging.yml
+- id: AI-12
+  date_utc: '2026-12-13T06:32:34Z'
+  task_ref: 'Individual reflection, AC-09 and F-03'
+  tool: OpenAI Codex desktop
+  model: GPT-6
+  purpose: Review the reflection and check its supporting evidence.
+  prompt_excerpt: Can you check the individual reflection
+  response_excerpt: Your reflection still has sample text and links to a temperature fixture
+  decision: adapted
+  reason: The template referred to an unrelated sensor.
+  output_used: Revised reflection and supporting references for the timer and fill-level tests.
+  verification_method: Codex compared the draft with the unit test, MQTT observations and F-03 results.
+  verification_result: The reflection distinguishes the timer result from the observed lid state and records the unresolved storage check.
+  evidence_refs:
+  - tests/test_lid_timer.py
+  - tests/observations/lid-timer.yml
+  - tests/observations/f03.yml

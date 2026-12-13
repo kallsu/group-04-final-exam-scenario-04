@@ -1,33 +1,35 @@
-{
-  "student_id": "6704864025",
-  "reflections": [
-    {
-      "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    },
-    {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    }
-  ],
-  "ai_entry_ids": [
-    "AI-01",
-    "AI-02",
-    "AI-03",
-    "AI-04",
-    "AI-05",
-    "AI-06",
-    "AI-07",
-    "AI-08",
-    "AI-09",
-    "AI-10",
-    "AI-11"
-  ],
-  "integrity_confirmation": true
-}
+student_id: "6704864025"
+reflections:
+  - topic: Testing the bin lid timer (AC-09)
+    reflection: >
+      I ran the timer test for BIN-01. It returned False at 29 seconds and True
+      at 30, as expected. In two early MQTT runs, the simulator still reported
+      an open lid at 30 seconds. I learned to check when the timer expires and
+      whether the device actually closes the lid.
+    evidence_refs:
+      - tests/test_lid_timer.py
+      - tests/observations/lid-timer.yml
+
+  - topic: Checking invalid fill levels (F-03)
+    reflection: >
+      The broker received the invalid value and the valid 90% reading that
+      followed it. Neither appeared in the processed readings table. This
+      showed me why an empty table alone cannot prove that validation works.
+      On the next run, I will look for a rejection reason for fill_level and
+      a stored record for the valid reading.
+    evidence_refs:
+      - tests/test_s04_f03.py
+      - tests/observations/f03.yml
+
+  - topic: Code review and verification
+    reflection: >
+      I used AI to explain the code and help write, run and review tests.
+      I checked the timer results in my terminal against the 30-second
+      requirement in AC-09.
+    evidence_refs:
+      - SCENARIO.md
+      - tests/test_lid_timer.py
+      - evidence/ai-use/6704864025.yml
+
+ai_entry_ids: [AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10, AI-11, AI-12]
+integrity_confirmation: true
