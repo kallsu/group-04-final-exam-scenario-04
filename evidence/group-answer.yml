@@ -67,7 +67,7 @@
     },
     {
       "id": "US-07",
-      "implementation": "Not measured yet. The fixed task is to choose the bin to collect when BIN-01 is 90 % full and BIN-02 is 30 % full, both at 80 kg. The correct answer is BIN-01. The times in cost-benefit.yml are still placeholders and are not results.",
+      "implementation": "The fixed task is to choose the bin to collect when BIN-01 is 90 % full and BIN-02 is 30 % full, both at 80 kg. Choosing BIN-01 took 5 s from paper and 7 s from the dashboard, a difference of +2 s. The dashboard did not save time in this test. The paper time leaves out walking to the bins and writing down the readings. Yearly savings and payback are left empty because we have no sourced costs or task frequency.",
       "evidence_refs": [
         "evidence/cost-benefit.yml",
         "fixtures/scenario-cases.yml"
@@ -83,5 +83,5 @@
     "tools/fixture_injector.py"
   ],
   "responsible_data_handling": "All bins, readings, run IDs and collection IDs are synthetic. A collection record holds only its ID, bin, run, time, fill level before and after, and source event ID. It names no worker or household. Commands, collections and reset need the operator role, which the backend checks from a hashed credential: a viewer gets 403 and a missing credential gets 401. The credentials are public teaching values and are not real authentication. Reading bin data needs no login. Database errors return a general message and the log keeps only the error type. The reset removes the rows of one run, so its data need not be kept.",
-  "limitations": "The public broker runs covered the S04-X20 reading, compact and the alarm. The other commands were checked on the local broker only. The pages were checked in Chrome with a 390 px wide phone profile, not on a real phone. The traces table is wider than that screen. When the database is down, the pages show an error but keep the last values on screen. The US-07 times have not been measured. Readings sent while the database is down are lost, because ingestion does not retry. Freshness counts from when the server stored a reading, so a late reading can count as fresh. The lid closes at the simulator's next check, so a longer interval delays it. The bins are simulated and no physical device was tested."
+  "limitations": "The public broker runs covered the S04-X20 reading, compact and the alarm. The other commands were checked on the local broker only. The pages were checked in Chrome with a 390 px wide phone profile, not on a real phone. The traces table is wider than that screen. When the database is down, the pages show an error but keep the last values on screen. US-07 was timed once per method, with two bins and a known answer, so it does not show whether staff would save time in real use. Readings sent while the database is down are lost, because ingestion does not retry. Freshness counts from when the server stored a reading, so a late reading can count as fresh. The lid closes at the simulator's next check, so a longer interval delays it. The bins are simulated and no physical device was tested."
 }

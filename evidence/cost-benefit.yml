@@ -2,40 +2,48 @@
   "requirement_id": "S04-R30",
   "intended_user": "Authorised waste collection staff",
   "activity": "staff seconds to select a full bin for collection",
-  "procedure": "Fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Manual lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run. Same fixed task: BIN-01 fill 90% and BIN-02 fill 30%, both 80 kg. Implemented prototype lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+  "procedure": "Fixed task: which bin should be collected, when BIN-01 is 90 % full and BIN-02 is 30 % full, both at 80 kg? The rule is to collect a bin that is at least 85 % full, so the correct answer is BIN-01. Baseline: the readings of each bin are on a separate sheet of paper, face down. Prototype: the dashboard with the same readings is open in a hidden browser tab. In both runs the stopwatch starts just before the papers are turned over or the tab is opened, and stops when the person says BIN-01.",
   "evidence_refs": [
-    "fixtures/scenario-cases.yml"
+    "fixtures/scenario-cases.yml",
+    "frontend-web/scripts/dashboard.js"
   ],
   "baseline": {
-    "value": 60,
+    "value": 5,
     "unit": "s",
-    "source": "Synthetic illustration, replace with an observed result",
-    "kind": "simulated"
+    "source": "Stopwatch time for the paper run on 2026-12-13, reported by Creyvc in whole seconds.",
+    "kind": "measured"
   },
   "prototype": {
-    "value": 40,
+    "value": 7,
     "unit": "s",
-    "source": "Synthetic illustration, replace with an observed result",
-    "kind": "simulated"
+    "source": "Stopwatch time for the dashboard run on 2026-12-13, reported by Creyvc in whole seconds. The stack ran on the local broker.",
+    "kind": "measured"
   },
   "one_time_cost": {
     "value": null,
     "currency": "THB",
-    "source": "Record actual development hours and cite any valued labour, hardware or setup costs."
+    "source": "Actual development hours have not been collected from all five members yet, and no labour rate has been sourced."
   },
   "annual_operating_cost": {
     "value": null,
     "currency": "THB",
-    "source": "Cite operating costs for the chosen deployment."
+    "source": "No deployment was chosen or priced. The prototype runs on a student computer."
   },
   "assumptions": [
-    "Synthetic illustration; use identical presentation and stopwatch."
+    "One run was timed for each method, so the 2 s difference may be normal variation.",
+    "The correct answer is fixed by the task and was known before the runs.",
+    "The paper run starts with the readings already on the table. It leaves out the time to walk to each bin and write the readings down.",
+    "With only two bins, reading two sheets is quick. A larger number of bins was not tested."
   ],
-  "difference": -20,
+  "difference": 2,
   "annual_benefit": null,
   "annual_net_benefit": null,
   "simple_payback_years": null,
   "missing_inputs": [
-    "Observed timings, actual development hours, task frequency, labour cost basis and deployment costs"
+    "Actual development hours of each member",
+    "How often staff do this check",
+    "Labour cost with a source",
+    "Deployment and operating costs",
+    "Time to visit the bins and write down the readings"
   ]
 }

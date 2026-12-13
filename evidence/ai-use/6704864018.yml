@@ -210,6 +210,46 @@
         "evidence/individual-reflections/6704864018.yml"
       ],
       "limitations": "Claude drafted the wording from what I told it in the chat."
+    },
+    {
+      "id": "AI-11",
+      "date_utc": "2026-12-13T15:05:20Z",
+      "task_ref": "US-01, US-03, US-07 group answer, PR #20",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Review the merged project and complete the group answer and README",
+      "prompt_excerpt": "go through it again someone just added and finalize it, rate our project and tell us what to improve and what is missing",
+      "response_excerpt": "Found that the dashboard pages loaded scripts deleted in PR #17. Drafted group-answer.yml and README steps for running the bins, and listed what was still missing.",
+      "decision": "adopted",
+      "reason": "The group answer still had example text, and the README did not explain how to run our bins.",
+      "output_used": "evidence/group-answer.yml and the S04 run steps in README.md, merged in PR #20.",
+      "verification_method": "Claude Code ran the local README commands on a fresh stack and ran python tools/project.py check. After PR #19 it tested the pages in Chrome at 390 px.",
+      "verification_result": "The README commands and the check passed. The first draft said the website did not work. That was true before PR #19, so the text was corrected after the new test.",
+      "evidence_refs": [
+        "evidence/group-answer.yml",
+        "README.md"
+      ],
+      "limitations": "Claude Code ran these checks. The group answer describes my teammates' work too, and the US-07 times were not measured yet."
+    },
+    {
+      "id": "AI-12",
+      "date_utc": "2026-12-13T15:34:59Z",
+      "task_ref": "US-01 / AC-01, S04-X20, PR #20",
+      "tool": "Claude",
+      "model": "claude-opus-5-5",
+      "purpose": "Test the prototype on the public broker",
+      "prompt_excerpt": "Public broker test: it's required, and it doesn't change any teammate's files. [...] do this first then update what are left",
+      "response_excerpt": "Both runs passed: the reading was stored exactly once and the dashboard showed s04-trace-01 with 90 % at phone size.",
+      "decision": "adopted",
+      "reason": "The test was required, and it did not change my teammates' files.",
+      "output_used": "tests/observations/public-broker.yml and the public broker results in group-answer.yml.",
+      "verification_method": "Claude Code did two runs on test.mosquitto.org, each with a new run ID and an empty database. A separate MQTT subscriber recorded the messages, and the raw row, SQL row, API and dashboard were compared.",
+      "verification_result": "Each run had one raw row and one SQL row for s04-trace-01. Compact and the alarm reported on, and the event was readable again after a database stop.",
+      "evidence_refs": [
+        "tests/observations/public-broker.yml",
+        "evidence/group-answer.yml"
+      ],
+      "limitations": "The phone was emulated in Chrome. Lock deposits and close lid were not tested on the public broker."
     }
   ]
 }
